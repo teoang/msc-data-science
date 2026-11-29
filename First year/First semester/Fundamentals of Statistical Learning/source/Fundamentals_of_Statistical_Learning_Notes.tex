@@ -2,6 +2,7 @@
 \usepackage[english]{../../../../latex-setup/learningnotes}
 \usepackage{needspace}
 \usepackage{multicol}
+\usetikzlibrary{shapes.symbols}
 \hypersetup{linktoc=all}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{3}
@@ -4904,20 +4905,882 @@ $\rho_d\approx0.05$, not exactly $0$ because we only have a finite sample.
 \chapter{Statistical inference}\label{ch:inference}
 \lecturestart{19 November}
 
-\begin{todobox}
-Write the 19 November lecture: the sampling distribution of an algorithm,
-the frequentist and the Bayesian view. Sources: \texttt{my-scribbles/My
-scribbles - 2026\_11\_19.pdf}.
-\end{todobox}
+\section{The big picture}\label{sec:inference-big-picture}
+
+When we met the \hyperref[sec:learning]{learning problem}, we said that
+probability goes from the population to the data,
+\[
+\underbrace{F_X}_{\text{population (unknown)}}
+\;\xrightarrow{\text{IID sampling}}\;
+\underbrace{X_1,\ldots,X_n}_{\text{random}}
+\;\longrightarrow\;
+\underbrace{x_1,\ldots,x_n}_{\text{observed data}},
+\]
+and learning goes the other way, from the data back to the population:
+\[
+\underbrace{F_X}_{\text{?}}\;\longleftarrow\;\underbrace{x_1,\ldots,x_n}_{\text{known}}.
+\]
+We then learned a model
+with maximum likelihood. But how good is the answer we get? If we had
+picked another $n$ students, we would have got other heights, and a
+different estimate. To judge a learning procedure we must look at it more
+carefully, and this is the job of \textbf{statistical inference}.
+
+\begin{framedexample}{A friend's coin}\label{ex:friend-coin}
+A friend has a coin, and we do not know whether it is fair. The
+population is the coin itself: each toss is $1$ (heads) with an unknown
+probability $p$, so the model is $\mathrm{Ber}(p)$ and the parameter is
+$\theta=p$.
+
+We toss it $n=10$ times, IID, and get
+\[
+\text{H\,H\,T\,H\,H\,H\,T\,H\,H\,H},
+\]
+that is, $8$ heads. Learning goes from these tosses back to $p$: the
+natural guess is the fraction of heads, $\hat p=8/10=0.8$, so the coin
+looks loaded.
+
+Now we toss it $10$ more times and get $6$ heads: the guess becomes
+$\hat p=0.6$. Same coin, same $p$, different answer. The guess depends on
+the sample, so it is random. How much can we trust the first $0.8$?
+\end{framedexample}
+
+The starting point is the one we know. We assume a model for our
+measurements, $X\sim F_X$, and we collect the data as an IID sample
+$X_1,\ldots,X_n$ from it. The goal is to learn from the data the features
+of the population we are interested in, for example its mean, or the whole
+$F_X$. The main problems of inference are three:
+\begin{itemize}
+\item \textbf{point estimation}: give a single best value for the unknown
+feature;
+\item \textbf{set estimation}: give a set of plausible values for it;
+\item \textbf{hypothesis testing}: decide whether the data agree with a
+claim about it.
+\end{itemize}
+
+\begin{framedexamplepart}{ex:friend-coin}{2}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again: $10$ tosses
+gave $8$ heads. What does each of the three problems ask about $p$?
+\begin{itemize}
+\item \textbf{Point estimation} asks ``how much is $p$?'', and answers with
+a single number, $\hat p=0.8$.
+\item \textbf{Set estimation} asks ``roughly where is $p$?'', and answers
+with an interval, for example ``$p$ is between $0.5$ and $0.95$'': instead
+of betting on one value, it admits the uncertainty.
+\item \textbf{Hypothesis testing} asks ``is the coin fair, that is,
+$p=0.5$?'', and checks whether the data are compatible with this claim.
+With $8$ heads out of $10$ there is some doubt, but not yet overwhelming
+evidence.
+\end{itemize}
+\end{framedexamplepart}
+
+Let us draw the picture. Up in a cloud there is the \textbf{ground truth}
+(GT), the feature of the population we want to learn, which we cannot see.
+From the population come the data
+$\mathcal{D}_n=\{X_1,\ldots,X_n\}$, IID. We feed the data to an
+\textbf{algorithm} $A$, any procedure that takes the data and returns an
+answer, and $A(\mathcal{D}_n)$ is our ``best guess'' of the GT.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,
+  box/.style={draw,rounded corners,align=center,inner sep=6pt}]
+\node[cloud,draw,cloud puffs=11,aspect=1.8,minimum width=2.4cm,minimum height=1.3cm,fill=blue!6]
+  (gt) {\textbf{GT}};
+\node[below=2pt of gt,font=\footnotesize] {unknown};
+\node[box,right=1.6cm of gt] (data) {$\mathcal{D}_n=\{X_1,\ldots,X_n\}$};
+\node[below=2pt of data,font=\footnotesize] {random};
+\node[box,right=1.5cm of data,fill=orange!10] (guess) {$A(\mathcal{D}_n)$};
+\node[below=2pt of guess,font=\footnotesize,align=center]
+  {``best guess'' of the GT\\random};
+\draw[->,thick] (gt) -- node[above,font=\footnotesize]{IID} (data);
+\draw[->,thick] (data) -- node[above]{$A$} (guess);
+\end{tikzpicture}
+\end{center}
+The data are random, so the best guess is random too: a new sample gives a
+new answer.
+
+\begin{framedexamplepart}{ex:friend-coin}{3}{A friend's coin}
+In the coin of Example~\ref{ex:friend-coin}, what are the three pieces of
+the picture?
+\begin{itemize}
+\item The GT is the probability of heads $p$, which we cannot see.
+\item The data $\mathcal{D}_{10}$ are the $10$ IID tosses.
+\item The algorithm is the rule ``count the heads and divide by $10$'',
+and its output $A(\mathcal{D}_{10})$ is our best guess of $p$.
+\end{itemize}
+The tosses are random, so the output is random too: the first $10$ tosses
+gave $0.8$, the next $10$ gave $0.6$.
+\end{framedexamplepart}
+
+How much does the answer change from one sample to the next, and how far
+does it fall from the GT? Everything we can say about the algorithm is in
+the distribution of its output.
+
+\begin{frameddefn}{Sampling distribution}\label{def:sampling-distribution}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ and let $A$ be an
+algorithm. The \textbf{sampling distribution} of $A$ is the distribution
+$G_n$ of its output,
+\[
+A(X_1,\ldots,X_n)\sim G_n .
+\]
+\end{frameddefn}
+
+It describes how the algorithm behaves if we repeat the sampling many
+times: new sample, new output, and all the outputs together form $G_n$.
+
+\section{Frequentist and Bayesian inference}\label{sec:frequentist-bayesian}
+
+Who is random in the picture? The data, for sure. And the GT? Here the
+road splits into two main paradigms of inference.
+
+\begin{itemize}
+\item \textbf{Frequentist}: the GT is fixed but unknown. The algorithm is
+random, and we judge it by how it performs under repeated sampling from the
+population, as if we could collect many samples: its
+\hyperref[def:sampling-distribution]{sampling distribution} is the key
+object.
+\item \textbf{Bayesian}: the GT is unknown, and for this reason it is
+treated as random. Before seeing the data we describe what we believe about
+it with a distribution, the \textbf{prior}. The data then update this
+belief, through Bayes' theorem, into the \textbf{posterior}, the
+distribution of the GT given the data, which is the key object here.
+\end{itemize}
+
+The split is not about the tools: both use Bayes' theorem. A Bayesian
+uses it to update beliefs, a frequentist uses it, when needed, to build
+procedures. The difference is the goal, and what probability means.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Frequentist & Bayesian\\
+\midrule
+Probability is & a limiting relative frequency & a degree of belief\\
+The population parameter is & a fixed, unknown constant & a random variable\\
+The observable $X$ is & a random variable & a random variable\\
+Probability statements are about & procedures & parameters\\
+Frequency guarantees? & yes, by construction & no, not in general\\
+Use Bayes' theorem? & yes, to build procedures & yes, to update beliefs\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Neither paradigm is right or wrong: they serve different purposes.
+Sometimes a Bayesian method also has good frequentist properties, and
+sometimes it does not.
+
+\textbf{A closer look at the frequentist view.} Probability is the
+frequency of an event in the long run, over many repetitions. The goal is
+to build procedures with guarantees in the long run: if we used the
+algorithm on many samples, it would do well most of the times. The
+procedures are random, being functions of the random sample. And since we
+do not know the true value of the GT, the ``good'' properties of an
+algorithm must hold \emph{uniformly} with respect to the GT $\theta$: for
+every possible value of $\theta$, not only for one. This is a strong
+request, and often it can be met only by making more assumptions on the
+GT.
+
+\textbf{A closer look at the Bayesian view.} Probability measures a
+subjective degree of belief, and the goal is to state, analyse and update
+these beliefs. A frequency and a degree of belief are different things,
+and there is no reason to expect them to be equal; it would avoid much
+confusion to write them with different symbols, but traditionally both
+are written $P(\cdot)$. Within the Bayesian view there are many flavours:
+\begin{itemize}
+\item \textbf{subjective} Bayesians read probability strictly as a personal
+degree of belief;
+\item \textbf{objective} Bayesians look for priors that express ignorance,
+hoping that the posterior is, in some sense, objective;
+\item \textbf{empirical} Bayesians estimate the prior from the data;
+\item \textbf{frequentist} Bayesians use Bayesian methods only when the
+posterior has good frequency behaviour.
+\end{itemize}
+So the line between the two paradigms can be fuzzy.
+
+In this course we take the frequentist view, so the sampling distribution
+$G_n$ of an algorithm is what we study. We focus on algorithms that behave
+like an average of the data, $A(\mathcal{D}_n)\approx\frac1n\sum_iX_i$.
+For them, $G_n$ can be found in two ways, which we will develop in the
+next lectures: exactly, for specific populations, or approximately, for
+large $n$, through the law of large numbers and the central limit theorem.
+
+\section{Nonparametric and parametric models}\label{sec:nonparametric-parametric}
+
+Inference, or learning, as it is called in computer science, is using
+data to infer the distribution that generated them. How much do we assume
+about this distribution before looking at the data?
+
+The idea of \textbf{nonparametric} statistics is to assume as little as
+possible: no simplified, convenient, but usually unverifiable reduction of
+$F_X$ to a few numbers. The model is then infinite-dimensional, so a better
+name could be infinite-dimensional inference. Typical nonparametric
+problems are, given an IID sample:
+\begin{itemize}
+\item \textbf{estimating the CDF} $F_X(x)=P(X\leq x)$;
+\item \textbf{estimating a functional} $\theta=g(F_X)$, a number that
+depends on the whole distribution, such as the mean;
+\item \textbf{density estimation}: estimating the density $f_X=F_X'$;
+\item \textbf{nonparametric regression}: from pairs $(X_i,Y_i)$, estimating
+the \hyperref[def:regression-function]{regression function}
+$r(x)=\mathbb{E}(Y\mid X=x)$, the best predictor of $Y$ under the square
+loss.
+\end{itemize}
+The main problem for us is the first one, estimating the CDF. By itself it
+is not very interesting, but it is the first step towards estimating
+functionals, and it can be solved in a statistically satisfying way under
+essentially no assumptions. Densities and regression functions are
+different: we cannot estimate them without assuming some smoothness, which
+restricts the space of functions where we look for them.
+
+The \textbf{parametric} approach goes the opposite way: it assumes that
+$F_X$ belongs to a family described by a finite, often small, number of
+parameters, as we did in Example~\ref{ex:heights-normal} with
+\[
+F_X(x)=N(x\mid\mu,\sigma^2)\qquad\text{for some }(\mu,\sigma^2)\in\mathbb{R}\times\mathbb{R}^+ .
+\]
+The parameters are estimated from the data, and then quantities such as
+$\mathbb{E}(X)$ or $P(X>1)$ are computed as if the estimated parameters
+were the true ones.
+
+This is a huge reduction of the problem: all the uncertainty about $F_X$ is
+squeezed into a few unknown numbers. If the assumptions are true, there is
+nothing wrong with it, and we even gain in efficiency. If they are false,
+however:
+\begin{enumerate}
+\item the resulting inference is questionable;
+\item we may miss interesting patterns in the data;
+\item we may fool ourselves into believing that the phenomenon is much
+simpler and less variable than it is.
+\end{enumerate}
+Nonparametric statistics makes as few assumptions as possible, at the price
+of new tools that estimate functions instead of a few numbers.
+
+\section{Estimating the CDF: two problems}\label{sec:cdf-two-problems}
+
+Let us take the main nonparametric problem: we observe
+$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$, with $F_X(x)=P(X\leq x)$
+a CDF on the real line, and we want to learn $F_X$. There are two natural
+ways to set the goal.
+
+\textbf{The pointwise problem.} Fix a point of interest $x_0\in\mathbb{R}$
+and learn the single number
+\[
+\theta^{(0)}=F_X(x_0)\in[0,1]=\Theta .
+\]
+This is a population parameter: like every GT in the frequentist view, it
+is fixed but unknown. The set $\Theta=[0,1]$ of all the values it can take
+is the \textbf{parameter space}.
+
+\textbf{The uniform problem.} Learn the whole CDF at once, uniformly in
+$x$:
+\[
+\theta=F_X(\cdot)\in\mathcal{F}=\{\text{all CDFs}\}=\Theta .
+\]
+Now the GT is a function, and the parameter space is the set of all the
+functions that can be a CDF: non-decreasing, with values in $[0,1]$, and
+right-continuous.
+
+The pointwise problem is the easy one, and the probability tools we have
+are almost enough for it; the uniform problem is more demanding and will
+need new tools. For each of the two, we want point estimators and set
+estimators. Let us start by fixing the language of point estimation.
+
+\section{Point estimation}\label{sec:point-estimation}
+
+\textbf{Point estimation} means giving a single ``best guess'' of a
+population quantity of interest. Let $\underline{X}_n=\{X_1,\ldots,X_n\}$ be
+a random sample from $F_X$, and $\underline{x}_n=\{x_1,\ldots,x_n\}$ a specific
+realisation, the data we actually observe. The quantity of interest may be
+a parameter of a model, in the parametric case, or the whole $F_X$ or its
+density, in the nonparametric case. Whatever its nature, we call it
+$\theta$.
+
+\begin{frameddefn}{Estimator and estimate}\label{def:estimator}
+A \textbf{point estimator} of $\theta$ is any function of the random
+sample,
+\[
+\hat\theta_n=\hat\theta(\underline{X}_n)=\hat\theta(X_1,\ldots,X_n).
+\]
+Before we observe the data, $\hat\theta_n$ is a random variable. When we
+plug in the observed data, $\hat\theta(\underline{x}_n)=\hat\theta(x_1,\ldots,x_n)$
+is just a number, called a \textbf{point estimate}.
+\end{frameddefn}
+
+An estimator is exactly the algorithm $A$ of the
+\hyperref[sec:inference-big-picture]{big picture}, in the language of
+statistics. Any function of the sample is an estimator: some are good,
+some are bad, and we must choose wisely.
+
+\begin{framedexamplepart}{ex:friend-coin}{4}{A friend's coin}
+In the coin of Example~\ref{ex:friend-coin}, the algorithm was the rule
+``count the heads and divide by $n$''. Which is the estimator, and which
+are the estimates? Writing each toss as $X_i=1$ for heads and $X_i=0$ for
+tails, the estimator of $\theta=p$ is the fraction of heads,
+\[
+\hat p_n=\frac1n\sum_{i=1}^n X_i .
+\]
+Before the tosses it is a random variable. The first $10$ tosses gave the
+estimate $\hat p(\underline{x}_{10})=0.8$, the next $10$ gave $0.6$: two
+estimates, two numbers produced by the same estimator.
+\end{framedexamplepart}
+
+In the frequentist view $\theta$
+is fixed but unknown, while $\hat\theta_n$ is random, with its
+\hyperref[def:sampling-distribution]{sampling distribution} $G_n$. Two
+numbers summarise how $G_n$ sits around $\theta$.
+
+\begin{frameddefn}{Bias and standard error}\label{def:bias-se}
+Let $\hat\theta_n\sim G_n$ be an estimator of $\theta$. Its \textbf{bias}
+is how far it is from its target on average,
+\[
+\mathrm{bias}(\hat\theta_n)=\mathbb{E}(\hat\theta_n)-\theta,
+\]
+and its \textbf{standard error} is its standard deviation,
+\[
+\mathrm{se}(\hat\theta_n)=\sqrt{\mathrm{Var}(\hat\theta_n)} .
+\]
+\end{frameddefn}
+
+How do we compute $\mathbb{E}(\hat\theta_n)$ and $\mathrm{Var}(\hat\theta_n)$?
+Probabilistically speaking, an estimator is ``just'' a transformation of the
+random vector of the data, so there are two ways. If we have worked out
+$G_n$, we integrate against it; if not, the
+\hyperref[thm:lazy]{law of the lazy statistician} lets us integrate the
+transformation against the distribution of the sample. Writing
+$\mu=\mathbb{E}(\hat\theta_n)$,
+\begin{align*}
+\mathbb{E}(\hat\theta_n)&=
+\begin{cases}
+\displaystyle\int u\,\mathrm{d}G_n(u) & \text{if $G_n$ is known},\\[2ex]
+\displaystyle\int\!\!\cdots\!\!\int\hat\theta(x_1,\ldots,x_n)\,\mathrm{d}F_X(x_1)\cdots\mathrm{d}F_X(x_n) & \text{otherwise},
+\end{cases}\\[1ex]
+\mathrm{Var}(\hat\theta_n)&=
+\begin{cases}
+\displaystyle\int (u-\mu)^2\,\mathrm{d}G_n(u) & \text{if $G_n$ is known},\\[2ex]
+\displaystyle\int\!\!\cdots\!\!\int\big(\hat\theta(x_1,\ldots,x_n)-\mu\big)^2\,\mathrm{d}F_X(x_1)\cdots\mathrm{d}F_X(x_n) & \text{otherwise}.
+\end{cases}
+\end{align*}
+The sample is IID, so its joint distribution is the product of $n$ copies
+of $F_X$.
+
+\subsection{How to score an estimator}\label{sec:score-estimator}
+
+For the same $\theta$ there are usually several estimators available. How
+do we choose among them? The answer comes from \textbf{decision theory}, a
+formal theory to compare, among other things, statistical procedures. In
+its language, an estimator is a \textbf{decision rule}, and the values it
+can take are its \textbf{actions}.
+
+We already know how to measure how bad a guess is: with a
+\hyperref[def:loss]{loss function}. There we compared a fixed guess with a
+random value; now the roles are swapped, since the target $\theta$ is fixed
+but unknown, while the estimator $\hat\theta_n$ is random but computable.
+The usual choices are again
+\[
+L(\theta,\hat\theta_n)=
+\begin{cases}
+(\theta-\hat\theta_n)^2 & \text{square loss},\\
+|\theta-\hat\theta_n| & \text{absolute loss},\\
+\mathbb{I}(\theta\neq\hat\theta_n) & \text{0-1 loss}.
+\end{cases}
+\]
+Which one to use depends on the domain, and on the nature of the GT
+$\theta$ we care about.
+
+The estimator $\hat\theta_n\sim G_n$ is random, being a function of the
+sample, so the loss $L(\theta,\hat\theta_n)$ is random too, being a
+function of $\hat\theta_n$. As we did for the
+\hyperref[def:risk]{risk} of a guess, we squeeze it into a single number
+with its expected value.
+
+\begin{frameddefn}{Risk of an estimator}\label{def:risk-estimator}
+The \textbf{risk} of an estimator $\hat\theta_n$ of $\theta$ is its
+average loss,
+\[
+R_\theta(\hat\theta_n)=\mathbb{E}\big(L(\theta,\hat\theta_n)\big).
+\]
+\end{frameddefn}
+
+By the \hyperref[thm:lazy]{law of the lazy statistician}, the risk too can
+be written in two ways, depending on whether we have worked out $G_n$:
+\[
+R_\theta(\hat\theta_n)=
+\begin{cases}
+\displaystyle\int L(\theta,u)\,\mathrm{d}G_n(u) & \text{if $G_n$ is known},\\[2ex]
+\displaystyle\int\!\!\cdots\!\!\int L\big(\theta,\hat\theta(x_1,\ldots,x_n)\big)\,\mathrm{d}F_X(x_1)\cdots\mathrm{d}F_X(x_n) & \text{otherwise}.
+\end{cases}
+\]
+Notice the subscript $\theta$: in general, the risk depends on the unknown
+$\theta$. This is why, ideally, any optimality property of an estimator
+should hold uniformly with respect to $\theta$.
 
 \clearpage
 \lecturestart{20 November}
 
+\subsection{The mean squared error}\label{sec:mse-estimator}
+
+We have a general recipe to score an estimator: pick a loss, and average
+it into a \hyperref[def:risk-estimator]{risk}. Which loss should we pick?
+When the parameter of interest is a number, or a vector of numbers, the
+usual choice is the square loss, exactly as it was for a single guess,
+where its risk was the \hyperref[def:mse]{mean squared error}.
+
+\begin{frameddefn}{Mean squared error of an estimator}\label{def:mse-estimator}
+Let $\hat\theta_n$ be an estimator of a parameter $\theta\in\Theta\subseteq\mathbb{R}$.
+Its \textbf{mean squared error} is the risk of the square loss,
+\[
+\mathrm{mse}(\hat\theta_n)=\mathbb{E}\big(\hat\theta_n-\theta\big)^2 .
+\]
+If the parameter is a vector, $\underline{\theta}\in\Theta\subseteq\mathbb{R}^k$,
+we square the Euclidean distance instead:
+\[
+\mathrm{mse}(\underline{\hat\theta}_n)
+=\mathbb{E}\,\big\|\underline{\hat\theta}_n-\underline{\theta}\big\|_2^2
+=\sum_{j=1}^k\mathbb{E}\big(\hat\theta_{n,j}-\theta_j\big)^2 .
+\]
+\end{frameddefn}
+
+So the mse is just the expected squared distance of the estimator from its
+target. Keep in mind, in the frequentist spirit, with respect to what the
+expected value is taken: the joint distribution of the sample,
+\[
+F(x_1,\ldots,x_n)=P\big(\{X_1\leq x_1\}\cap\cdots\cap\{X_n\leq x_n\}\big)
+=\prod_{i=1}^nF_X(x_i),
+\]
+the distribution that, in a parametric model, we pretend has generated the
+data for some value of $\theta$.
+
+The mse mixes two different ways in which an estimator can fail: it can
+aim at the wrong place, or it can scatter a lot. Can we separate the two?
+Yes: the mse is the sum of the two summaries of $G_n$ we already know, the
+\hyperref[def:bias-se]{bias} and the variance.
+
+\begin{framedprop}{Bias--variance decomposition}\label{prop:bias-variance}
+Let $\hat\theta_n$ be an estimator of $\theta\in\mathbb{R}$ with finite
+variance. Then
+\[
+\mathrm{mse}(\hat\theta_n)=\mathrm{Var}(\hat\theta_n)+\mathrm{bias}^2(\hat\theta_n).
+\]
+\end{framedprop}
+
+\begin{proof}
+We add and subtract $\mathbb{E}(\hat\theta_n)$ inside the square, which is
+a constant. To keep the lines short, write $\mu=\mathbb{E}(\hat\theta_n)$:
+\begin{align*}
+\mathrm{mse}(\hat\theta_n)
+&=\mathbb{E}\big(\hat\theta_n-\theta\big)^2
+&&\text{definition of mse}\\
+&=\mathbb{E}\big(\hat\theta_n-\mu+\mu-\theta\big)^2
+&&\text{$\pm\,\mu$}\\
+&=\mathbb{E}\Big(\big(\hat\theta_n-\mu\big)^2+\big(\mu-\theta\big)^2
++2\big(\hat\theta_n-\mu\big)\big(\mu-\theta\big)\Big)
+&&\text{square of a sum}\\
+&=\mathbb{E}\big(\hat\theta_n-\mu\big)^2+\big(\mu-\theta\big)^2
++2\big(\mu-\theta\big)\,\mathbb{E}\big(\hat\theta_n-\mu\big)
+&&\text{\hyperref[prop:linear]{linearity}, $\mu-\theta$ constant}\\
+&=\mathrm{Var}(\hat\theta_n)+\mathrm{bias}^2(\hat\theta_n)
++2\,\mathrm{bias}(\hat\theta_n)\big(\mathbb{E}(\hat\theta_n)-\mu\big)
+&&\text{def.\ of Var and bias}\\
+&=\mathrm{Var}(\hat\theta_n)+\mathrm{bias}^2(\hat\theta_n)
+&&\text{$\mathbb{E}(\hat\theta_n)-\mu=0$.}
+\end{align*}
+\end{proof}
+
+\begin{frameddefn}{Unbiased estimator}\label{def:unbiased}
+An estimator $\hat\theta_n$ is \textbf{unbiased} if
+$\mathrm{bias}(\hat\theta_n)=0$, that is, $\mathbb{E}(\hat\theta_n)=\theta$,
+for every $\theta$ and every $n$.
+\end{frameddefn}
+
+An unbiased estimator is, on average, right on target, whatever the target
+is. For an unbiased estimator the mse is just the variance. Unbiasedness
+used to receive much attention, but today it is considered less important:
+many useful estimators are biased, and they reach a good mse by trading a
+bit of bias for a smaller variance. Typically, a more flexible algorithm
+has a smaller bias but a larger variance, and the best mse sits somewhere
+in between:
+\begin{center}
+\begin{tikzpicture}[>=Stealth,xscale=1.3,yscale=.75]
+\draw[->] (0,0) -- (5.3,0) node[right,font=\footnotesize]{flexibility};
+\draw[->] (0,0) -- (0,5.3);
+\draw[thick,blue,domain=0.45:5,samples=60] plot (\x,{2/\x}) node[right,font=\footnotesize]{$\mathrm{bias}^2$};
+\draw[thick,orange!90!black,domain=0.3:5,samples=60] plot (\x,{0.15*\x*\x}) node[right,font=\footnotesize]{$\mathrm{Var}$};
+\draw[very thick,domain=0.55:4.3,samples=60] plot (\x,{2/\x+0.15*\x*\x}) node[right,font=\footnotesize]{mse};
+\draw[dashed] (1.88,0) node[below,font=\footnotesize]{best trade-off} -- (1.88,{2/1.88+0.15*1.88*1.88});
+\end{tikzpicture}
+\end{center}
+This \textbf{bias--variance trade-off} is a cornerstone of contemporary
+learning theory, despite some recent developments that question it for
+very flexible models.
+
+\begin{framedexamplepart}{ex:friend-coin}{5}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again, with the
+estimator of part~4, the fraction of heads
+$\hat p_n=\frac1n\sum_{i=1}^nX_i$, where $X_i\sim\mathrm{Ber}(p)$ are IID.
+The first $10$ tosses gave $0.8$, the next $10$ gave $0.6$. What is its
+mse, and how far from $p$ should we expect an estimate to fall?
+
+The bias is zero: by \hyperref[prop:linear]{linearity},
+$\mathbb{E}(\hat p_n)=\frac1n\sum_{i=1}^n\mathbb{E}(X_i)=\frac1n\,np=p$, for
+every $p$ and $n$, so $\hat p_n$ is unbiased. The tosses are independent,
+so by the \hyperref[cor:var-independent]{variance of a sum of independent
+variables}
+\[
+\mathrm{Var}(\hat p_n)=\frac{1}{n^2}\sum_{i=1}^n\mathrm{Var}(X_i)
+=\frac{1}{n^2}\,np(1-p)=\frac{p(1-p)}{n}.
+\]
+By the \hyperref[prop:bias-variance]{bias--variance decomposition},
+\[
+\mathrm{mse}(\hat p_n)=\frac{p(1-p)}{n}+0^2\leq\frac{1}{4n},
+\]
+since the parabola $p(1-p)$ is at most $\frac14$, reached at $p=\frac12$.
+With $n=10$ the mse is at most $0.025$, so the standard error is at most
+$\sqrt{0.025}\approx0.16$. Two estimates $0.2$ apart, like $0.8$ and $0.6$,
+are therefore nothing strange: each one easily falls $0.1$ or more away
+from $p$.
+\end{framedexamplepart}
+
+\subsection{Comparing estimators}\label{sec:compare-estimators}
+
+Now we can score each estimator with its risk. To compare two estimators,
+then, we compare their risk functions. Does this always give a clear
+winner? Not necessarily, because both risks depend on the unknown
+$\theta$: one estimator may be better for some values of $\theta$, the
+other for the rest. At least, we can discard the estimators that are never
+better.
+
+\begin{frameddefn}{Inadmissible estimator}\label{def:inadmissible}
+An estimator $\hat\theta_n$ is \textbf{inadmissible} if another estimator
+$\tilde\theta_n$ dominates it uniformly, that is,
+$R_\theta(\tilde\theta_n)\leq R_\theta(\hat\theta_n)$ for every $\theta$,
+with strict inequality for at least one $\theta$.
+\end{frameddefn}
+
+\begin{framedexample}{Two estimators, no winner}\label{ex:two-estimators}
+We observe a single value, $n=1$, from $X\sim N(\theta,1)$, and we score
+estimators with the mse. Consider two of them:
+\[
+\hat\theta_1=X
+\qquad\text{and}\qquad
+\hat\theta_2=3 .
+\]
+The second one ignores the data and always answers $3$. Which one is
+better?
+
+$\hat\theta_1$ is unbiased, $\mathbb{E}(X)=\theta$, so its mse is its
+variance: $R_\theta(\hat\theta_1)=\mathrm{Var}(X)=1$. $\hat\theta_2$ is a
+constant, so its variance is $0$ and its mse is its squared bias:
+$R_\theta(\hat\theta_2)=(3-\theta)^2$.
+\begin{center}
+\begin{tikzpicture}[xscale=1.1,yscale=.9]
+\draw[->] (0,0) -- (6.3,0) node[below]{$\theta$};
+\draw[->] (0,0) -- (0,4.4) node[left]{risk};
+\foreach \x in {1,...,6} \draw (\x,.06) -- (\x,-.06) node[below,font=\footnotesize]{$\x$};
+\draw (.06,1) -- (-.06,1) node[left,font=\footnotesize]{$1$};
+\fill[green!15] (2,0) rectangle (4,1);
+\draw[thick,blue] (0,1) -- (6,1) node[right,font=\footnotesize]{$R_\theta(\hat\theta_1)=1$};
+\draw[thick,orange!90!black,domain=1:5,samples=50] plot (\x,{(3-\x)^2}) node[right,font=\footnotesize]{$R_\theta(\hat\theta_2)=(3-\theta)^2$};
+\end{tikzpicture}
+\end{center}
+If $\theta\in(2,4)$, then $(3-\theta)^2<1$ and the lazy estimator
+$\hat\theta_2$ wins; elsewhere $\hat\theta_1$ wins. Neither estimator
+uniformly dominates the other. Yet nobody would use $\hat\theta_2$: it is
+excellent only if we already knew that $\theta$ is close to $3$.
+\end{framedexample}
+
+\subsection{Properties of a good estimator}\label{sec:estimator-properties}
+
+Since comparing risks does not always give a winner, we ask instead for a
+few properties that a good estimator should have. Which ones?
+
+\textbf{1. Consistency (required).} Even in the parametric case, assuming
+the model is correct, the minimal requirement is that the estimator gets to
+the true $\theta$ as we collect more and more data.
+
+\begin{frameddefn}{Risk consistency}\label{def:risk-consistency}
+An estimator $\hat\theta_n$ is \textbf{risk consistent} if its risk
+vanishes as the sample grows,
+\[
+\lim_{n\to+\infty}R_\theta(\hat\theta_n)
+=\lim_{n\to+\infty}\mathbb{E}_{G_n}L(\theta,\hat\theta_n)=0,
+\]
+uniformly with respect to $\theta$.
+\end{frameddefn}
+
+This is a \textbf{qualitative} property: it says that the risk goes to
+zero, not how fast. The \textbf{quantitative} version studies the rate of
+convergence, for example
+\[
+R_\theta(\hat\theta_n)=O\Big(\frac{1}{n^\alpha}\Big)
+\qquad\text{for some }\alpha>0 .
+\]
+Why uniformly with respect to $\theta$? Because $\theta$ is the GT, which
+we do not know: a guarantee that holds only for some values of $\theta$ is
+of little use.
+
+Under the square loss, by the
+\hyperref[prop:bias-variance]{bias--variance decomposition}, risk
+consistency means that the estimator is asymptotically unbiased and its
+variance vanishes:
+\[
+\mathrm{bias}(\hat\theta_n)\xrightarrow{\ n\ }0
+\quad\text{and}\quad
+\mathrm{Var}(\hat\theta_n)\xrightarrow{\ n\ }0 .
+\]
+In other words, if $\hat\theta_n$ is mse-consistent, then, as we gather
+more and more information, its expected squared distance from $\theta$
+goes to zero: eventually we catch the truth, so getting more data does make
+sense. The fraction of heads of part~5 of Example~\ref{ex:friend-coin} is
+an instance: its mse is at most $\frac{1}{4n}\to0$, whatever $p$ is. Risk
+consistency also implies that $\hat\theta_n$ converges to $\theta$ in
+probability, $\hat\theta_n\xrightarrow{\ P\ }\theta$, as we will see when we
+study the modes of convergence.
+
+Under the square loss, the two terms of the mse have a familiar
+interpretation: the bias measures the lack of \textbf{accuracy}, the
+variance the lack of \textbf{precision}. Let us picture it with an archery
+contest. Robin Hood and the Sheriff of Nottingham each shoot $5$ arrows at
+a target $50$ metres away. The Sheriff shoots first, and his $5$ arrows
+land one atop the other, a dazzling display of precision; unfortunately,
+all of them hit a cow grazing peacefully nearby, so his accuracy leaves
+much to be desired. Each arrow is like our estimator evaluated on a new
+dataset $\underline{x}_n$ drawn from $F_X$: the target is $\theta$, and
+where the arrow lands is the estimate $\hat\theta(\underline{x}_n)$.
+\begin{center}
+\begin{tikzpicture}[scale=.55]
+\foreach \cx/\lab/\pts in {
+  0/{low bias\\low variance}/{(0.15,0.1),(-0.1,0.2),(0.05,-0.15),(-0.2,-0.05),(0.1,-0.05)},
+  5.5/{low bias\\high variance}/{(1.1,0.6),(-0.9,0.9),(0.4,-1.2),(-1.2,-0.5),(0.6,0.2)},
+  11/{high bias\\low variance}/{(1.3,1.25),(1.5,1.4),(1.4,1.15),(1.2,1.35),(1.45,1.3)},
+  16.5/{high bias\\high variance}/{(1.8,0.4),(0.6,1.9),(1.5,1.6),(-0.3,1.3),(1.2,0.3)}} {
+  \begin{scope}[xshift=\cx cm]
+  \foreach \r in {2,1.4,0.8} \draw (0,0) circle (\r);
+  \fill[red] (0,0) circle (0.25);
+  \foreach \p in \pts \fill[blue] \p circle (0.12);
+  \node[below,font=\footnotesize,align=center] at (0,-2.2) {\lab};
+  \end{scope}}
+\end{tikzpicture}
+\end{center}
+The Sheriff is the third target: precise but biased. A good estimator is
+the first one, and consistency asks that, as $n$ grows, all the arrows end
+up in the centre.
+
+\textbf{2. Asymptotic normality (not required, but useful).} The estimator
+$\hat\theta_n=\hat\theta(X_1,\ldots,X_n)$, with
+$X_i\overset{\text{iid}}{\sim}F_X$, has a sampling distribution $G_n$ that
+is often complicated. We would like to approximate it, for large $n$, with
+something simple, typically a Normal centred at $\theta$. If
+$\hat\theta_n$ is the sample average $\bar X_n$, the central limit theorem
+gives exactly this, and many other estimators, not only averages, turn out
+to be at least asymptotically Normal, thanks to the central limit theorem
+combined with the delta method.
+
+\begin{frameddefn}{Asymptotic normality}\label{def:asymptotic-normality}
+An estimator $\hat\theta_n$ is \textbf{asymptotically Normal} if
+\[
+\frac{\hat\theta_n-\theta}{\mathrm{se}(\hat\theta_n)}\xrightarrow{\ d\ }N(0,1),
+\]
+that is, if the CDF of the standardised estimator converges to the CDF of a
+standard Normal.
+\end{frameddefn}
+
+From here we will see how to get set estimators from asymptotically Normal
+point estimators. Often the standard error itself depends on the unknown
+$\theta$; then it is unknown too, but we can usually estimate it, and we
+write $\widehat{\mathrm{se}}$ for the estimated standard error.
+
+Which probability tools prove these two properties? For each one we have a
+qualitative tool and a quantitative one:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+property & qualitative tool & quantitative tool\\
+\midrule
+risk consistency & law of large numbers & concentration inequalities\\
+asymptotic normality & central limit theorem & Berry--Esseen bound\\
+\bottomrule
+\end{tabular}
+\end{center}
+The law of large numbers, the central limit theorem and the Berry--Esseen
+bound will come with the modes of convergence. Let us start from the
+concentration inequalities.
+
+\section{Concentration inequalities}\label{sec:concentration}
+
+Most of our estimators behave like averages, so we focus on probability
+tools for averages. The quantitative tools are inequalities: they bound
+the probability that a random variable falls far from a given value, and,
+when the variable is an average, they show it \textbf{concentrating}
+around its mean as $n$ grows. That is why they are called
+\textbf{concentration inequalities}. We will meet three of them, each
+using more information about the variable than the previous one:
+\begin{itemize}
+\item \textbf{Markov}, which uses the first moment: trivial but powerful;
+\item \textbf{Chebyshev}, which uses the second moment: simple but weak;
+\item \textbf{Hoeffding}, a special case of the Chernoff bound, which uses
+all the moments: strong but limited.
+\end{itemize}
+
+\subsection{Markov's inequality}\label{sec:markov}
+
+Let $X$ be a non-negative random variable with finite expected value. How
+heavy is its right tail, that is, how likely is $X$ to exceed a threshold
+$t$? Knowing only $\mathbb{E}(X)$, we can already say something.
+
+\begin{framedprop}{Markov's inequality}\label{prop:markov}
+Let $X\geq0$ almost surely, with $\mathbb{E}(X)<+\infty$. Then, for any
+$t>0$,
+\[
+P(X\geq t)\leq\frac{\mathbb{E}(X)}{t}.
+\]
+\end{framedprop}
+
 \begin{todobox}
-Write the 20 November lecture: point estimation, the quadratic loss and
-the mean squared error. Sources: \texttt{10) Lezione 20 novembre 2026.pdf}
-and \texttt{my-scribbles/My scribbles - 2026\_11\_20.pdf}.
+Prove this proposition: the proof was not given in class.
 \end{todobox}
+
+The bound uses only the first moment, so it is called a first-order
+inequality. It is trivial, but it is the seed of all the others: to get a
+better bound, we apply Markov to a suitable transformation of $X$.
+
+\subsection{Chebyshev's inequality}\label{sec:chebyshev}
+
+What if we also know the variance? Let $X$ be any random variable with
+$\mathbb{E}(X)=\mu<+\infty$ and $\mathrm{Var}(X)=\sigma^2<+\infty$. Now we
+can bound how far $X$ falls from its mean, on both sides. The distance
+$|X-\mu|$ is a non-negative random variable, the abs loss of the guess
+$\mu$, but Markov on it would need $\mathbb{E}|X-\mu|$. Squaring it, we
+get the variance instead.
+
+\begin{framedprop}{Chebyshev's inequality}\label{prop:chebyshev}
+Let $X$ be a random variable with $\mathbb{E}(X)=\mu<+\infty$ and
+$\mathrm{Var}(X)=\sigma^2<+\infty$. Then, for any $t>0$,
+\[
+P\big(|X-\mu|\geq t\big)\leq\frac{\mathrm{Var}(X)}{t^2}.
+\]
+\end{framedprop}
+
+\begin{proof}
+\begin{align*}
+P\big(|X-\mu|\geq t\big)
+&=P\big((X-\mu)^2\geq t^2\big)
+&&\text{both sides are $\geq0$, and squaring keeps the order}\\
+&\leq\frac{\mathbb{E}(X-\mu)^2}{t^2}
+&&\text{\hyperref[prop:markov]{Markov} on $(X-\mu)^2\geq0$, threshold $t^2$}\\
+&=\frac{\mathrm{Var}(X)}{t^2}
+&&\text{\hyperref[def:variance]{definition of variance}.}
+\end{align*}
+\end{proof}
+
+Chebyshev uses the second moment, so it is a second-order inequality. What
+does it say about an average? Let
+$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
+$\mathbb{E}(X_i)=\mu<+\infty$ and $\mathrm{Var}(X_i)=\sigma^2<+\infty$,
+and let
+\[
+\bar X_n=\frac1n\sum_{i=1}^nX_i
+\]
+be their empirical average. By \hyperref[prop:linear]{linearity}
+$\mathbb{E}(\bar X_n)=\frac1n\,n\mu=\mu$, and, since the $X_i$ are
+independent, by the \hyperref[cor:var-independent]{variance of a sum of
+independent variables}
+$\mathrm{Var}(\bar X_n)=\frac{1}{n^2}\,n\sigma^2=\frac{\sigma^2}{n}$.
+
+\begin{framedprop}{Chebyshev's inequality for the average}\label{prop:chebyshev-average}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
+$\mathbb{E}(X_i)=\mu<+\infty$ and $\mathrm{Var}(X_i)=\sigma^2<+\infty$.
+Then, for any $t>0$,
+\[
+P\big(|\bar X_n-\mu|\geq t\big)\leq\frac{\sigma^2}{nt^2}=O\Big(\frac1n\Big).
+\]
+\end{framedprop}
+
+\begin{proof}
+\begin{align*}
+P\big(|\bar X_n-\mu|\geq t\big)
+&=P\big(|\bar X_n-\mathbb{E}(\bar X_n)|\geq t\big)
+&&\text{$\mathbb{E}(\bar X_n)=\mu$}\\
+&\leq\frac{\mathrm{Var}(\bar X_n)}{t^2}
+&&\text{\hyperref[prop:chebyshev]{Chebyshev} on $\bar X_n$}\\
+&=\frac{\sigma^2/n}{t^2}
+&&\text{$\mathrm{Var}(\bar X_n)=\sigma^2/n$}\\
+&=\frac{\sigma^2}{nt^2}.
+\end{align*}
+\end{proof}
+
+Look at the roles in this inequality: $\bar X_n$ is the algorithm, $\mu$ is
+the GT. The bound holds for any GT $\mu$, so it is uniform with respect to
+the GT, and for any $n$, so it is a \textbf{finite-sample} result, not an
+asymptotic one. Its rate, however, is only $1/n$.
+
+How can we improve upon Chebyshev for the average, that is, get faster
+rates in $n$? We can start by assuming \emph{more} on the random variables
+involved in the average: that they are \textbf{sub-Gaussian}, with tails
+that decay at least as fast as those of a Normal. Then all their moments
+are finite, and we can apply Markov to a different transformation of the
+$X_i$, an exponential one, which involves all the moments at once through
+the moment generating function. The result is the \textbf{Chernoff bound}.
+One specific case of interest is when the $X_i$ are \textbf{bounded},
+$X_i\in[a_i,b_i]$ almost surely for every $i$: then the Chernoff bound
+becomes Hoeffding's inequality.
+
+\subsection{Hoeffding's inequality}\label{sec:hoeffding}
+
+We state its simplest version, for IID variables that all lie in the same
+interval.
+
+\begin{framedthm}{Hoeffding's inequality}\label{thm:hoeffding}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$, bounded in $[a,b]$
+almost surely, with $\mathbb{E}(X_i)=\mu$. Then, for any $t>0$,
+\[
+P\big(|\bar X_n-\mu|\geq t\big)\leq2\exp\Big(-\frac{2nt^2}{(b-a)^2}\Big)
+=O\big(e^{-n}\big).
+\]
+\end{framedthm}
+
+\begin{todobox}
+Prove this theorem: the proof was not given in class.
+\end{todobox}
+
+This is an \textbf{exponential inequality}: the bound goes to zero
+exponentially fast in $n$, much faster than the $1/n$ of Chebyshev. Since
+it uses all the moments, it is sometimes called an infinite-order
+inequality. Like Chebyshev for the average, it holds for any $n$ and for
+any GT $\mu$, and it does not even need $\sigma^2$: only the interval
+$[a,b]$. The price is the assumption: the variables must be bounded.
+
+\begin{framedexamplepart}{ex:friend-coin}{6}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again: the tosses are
+$X_i\sim\mathrm{Ber}(p)$, IID, and the estimator is the fraction of heads
+$\hat p_n=\bar X_n$, with $\mathbb{E}(X_i)=p$ and
+$\mathrm{Var}(X_i)=p(1-p)\leq\frac14$, as in part~5. With $10$ tosses we
+got $0.8$. How likely is $\hat p_n$ to miss $p$ by $t$ or more, and how many
+tosses do we need to make a miss unlikely?
+
+The tosses are bounded, $X_i\in\{0,1\}\subseteq[0,1]$, so both inequalities
+apply. \hyperref[thm:hoeffding]{Hoeffding} with $b-a=1$ and
+\hyperref[prop:chebyshev-average]{Chebyshev for the average} with
+$\sigma^2=p(1-p)\leq\frac14$ give
+\[
+P\big(|\hat p_n-p|\geq t\big)\leq2e^{-2nt^2}
+\qquad\text{and}\qquad
+P\big(|\hat p_n-p|\geq t\big)\leq\frac{p(1-p)}{nt^2}\leq\frac{1}{4nt^2}.
+\]
+Both bounds hold whatever $p$ is. With our $n=10$ tosses and $t=0.3$,
+Hoeffding gives $2e^{-1.8}\approx0.33$ and Chebyshev $\frac{1}{3.6}\approx0.28$:
+with so few tosses, an estimate $0.3$ or more away from $p$ is far from
+impossible, so $0.8$ does not prove that the coin is loaded.
+
+How many tosses guarantee a miss of $t=0.1$ or more with probability at
+most $0.05$? Chebyshev needs $\frac{1}{4n(0.01)}\leq0.05$, that is,
+$n\geq500$. Hoeffding needs $2e^{-0.02n}\leq0.05$, that is,
+$n\geq\frac{\ln40}{0.02}\approx184.4$, so $185$ tosses. For small $n$ the
+two bounds are close, and Chebyshev may even be slightly better, but as $n$
+grows the exponential bound wins by far.
+\end{framedexamplepart}
+
+The same analysis works for any average of IID Bernoulli variables, and
+this is exactly what we need to study the empirical distribution function.
 
 \clearpage
 \lecturestart{25 November}
@@ -4926,7 +5789,434 @@ and \texttt{my-scribbles/My scribbles - 2026\_11\_20.pdf}.
 Write the 25 November lecture: probability tools for averages, the modes
 of convergence, the law of large numbers, the central limit theorem and
 exact results. Source: \texttt{11) Lezione 25 novembre 2026
-(temporary).pdf}.
+(temporary).pdf}. Also write the sums of independent variables as
+convolutions, in the discrete and in the continuous case: the lecture
+ended on this topic, and the 26 November lecture starts right after it.
 \end{todobox}
+
+\clearpage
+\lecturestart{26 November}
+
+\begin{todobox}
+The 26 November lecture is drafted below but commented out with \texttt{\textbackslash iffalse} \dots\ \texttt{\textbackslash fi}: re-enable it once the 19, 20 and 25 November lectures are written, and link its recalls (LLN, CLT, Berry--Esseen, Chebyshev, Hoeffding, the bias--variance decomposition) to them.
+\end{todobox}
+
+\iffalse
+
+\section{The moment generating function}\label{sec:mgf}
+
+The distribution of a sum of independent random variables is the
+convolution of their distributions. Computing a convolution, however, means
+working out a sum or an integral, which quickly becomes heavy, especially
+with more than two variables. Is there a simpler tool? There is: the moment
+generating function. As its name says, it also gives us the moments of a
+distribution almost for free.
+
+\begin{frameddefn}{Moment generating function}\label{def:mgf}
+The \textbf{moment generating function} (MGF), or Laplace transform, of a
+random variable $X$ with distribution $F_X$ is
+\[
+\varphi_X(t)=\mathbb{E}\big(e^{tX}\big)=\int e^{tx}\,\mathrm{d}F_X(x),
+\qquad t\in\mathbb{R},
+\]
+where we assume that $\varphi_X(t)$ is finite for all $t$ in an open
+interval around $t=0$.
+\end{frameddefn}
+
+For each $t$, $\varphi_X(t)$ is the expected value of a transformation of
+$X$, the exponential $e^{tX}$, so the integral comes from the
+\hyperref[sec:lazy]{law of the lazy statistician}. What does this function
+buy us? Three properties.
+
+\begin{framedprop}{Properties of the MGF}\label{prop:mgf-properties}
+\leavevmode
+\begin{enumerate}
+\item If $Y=\alpha+\beta X$, then $\varphi_Y(t)=e^{\alpha t}\,\varphi_X(\beta t)$.
+\item If $X_1,\ldots,X_n$ are independent, $\varphi_i$ is the MGF of $X_i$
+and $Y=\sum_{i=1}^nX_i$, then
+\[
+\varphi_Y(t)=\prod_{i=1}^n\varphi_i(t).
+\]
+\item The MGF characterises the distribution: $X$ and $Y$ have the same
+distribution if and only if $\varphi_X(t)=\varphi_Y(t)$ for all $t$ in an
+open interval around $0$.
+\end{enumerate}
+\end{framedprop}
+
+\begin{todobox}
+Prove this proposition: the proof was not given in class.
+\end{todobox}
+
+Property 2 is the one we were looking for: the convolution turns into a
+product. It comes from the
+\hyperref[prop:product]{expected value of a product} of independent
+variables, since $e^{tY}=\prod_ie^{tX_i}$. Property 3 tells us what to do
+with the product: if we recognise it as the MGF of a known distribution,
+then that is the distribution of the sum.
+
+\subsection{Getting the moments}
+
+Why ``moment generating''? If the MGF is well defined, we can exchange the
+derivative and the expected value:
+\begin{align*}
+\varphi_X'(0)
+&=\frac{\mathrm{d}}{\mathrm{d}t}\,\mathbb{E}\big(e^{tX}\big)\Big|_{t=0}\\
+&=\mathbb{E}\Big(\frac{\mathrm{d}}{\mathrm{d}t}\,e^{tX}\Big)\Big|_{t=0}
+&&\text{exchange derivative and expectation}\\
+&=\mathbb{E}\big(Xe^{tX}\big)\Big|_{t=0}
+&&\text{derivative of $e^{tX}$ in $t$}\\
+&=\mathbb{E}(X)
+&&\text{$e^{0}=1$.}
+\end{align*}
+Each new derivative brings down one more factor $X$, so taking $k$
+derivatives gives the $k$-th moment:
+\[
+\varphi_X^{(k)}(0)=\mathbb{E}\big(X^k\big).
+\]
+
+\begin{framedexample}{The MGF of an exponential}\label{ex:mgf-exponential}
+Let $X\sim\mathrm{Exp}(1)$, with density $f_X(x)=e^{-x}$ for $x\geq0$.
+What are its MGF and its first two moments?
+
+For $t<1$,
+\begin{align*}
+\varphi_X(t)
+&=\int_0^{+\infty}e^{tx}\,e^{-x}\,\mathrm{d}x
+=\int_0^{+\infty}e^{-(1-t)x}\,\mathrm{d}x\\
+&=\Big[-\frac{1}{1-t}\,e^{-(1-t)x}\Big]_0^{+\infty}
+&&\text{$1-t>0$: it vanishes at $+\infty$}\\
+&=\frac{1}{1-t}.
+\end{align*}
+Now we differentiate:
+\[
+\varphi_X'(t)=\frac{1}{(1-t)^2},\qquad
+\varphi_X''(t)=\frac{2}{(1-t)^3},
+\]
+so $\mathbb{E}(X)=\varphi_X'(0)=1$ and $\mathbb{E}(X^2)=\varphi_X''(0)=2$.
+Two derivatives instead of two integrals.
+\end{framedexample}
+
+The MGFs of the most common distributions are collected in the table below.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Distribution & MGF $\varphi_X(t)$\\
+\midrule
+Degenerate in $x$ & $e^{tx}$\\
+$\mathrm{Ber}(p)$ & $1-p+pe^t$\\
+$\mathrm{Bin}(n,p)$ & $(1-p+pe^t)^n$\\
+$\mathrm{Pois}(\mu)$ & $e^{\mu(e^t-1)}$\\
+$\mathrm{Unif}(a,b)$ & $\dfrac{e^{tb}-e^{ta}}{t(b-a)}$\\
+$N(\mu,\sigma^2)$ & $e^{t\mu+\frac12\sigma^2t^2}$\\
+$N_p(\underline{\mu},\Sigma)$ & $e^{\underline{t}^{\mathsf T}(\underline{\mu}+\frac12\Sigma\underline{t})}$\\
+$\chi^2_k$ & $(1-2t)^{-k/2}$\\
+$\mathrm{Exp}(\beta)$ & $\dfrac{1}{1-\beta t}$, for $t<1/\beta$\\
+$\mathrm{Gamma}(\alpha,\beta)$ & $(1-\beta t)^{-\alpha}$\\
+$\mathrm{Laplace}(\mu,\sigma)$ & $\dfrac{e^{t\mu}}{1-\sigma^2t^2}$\\
+$\mathrm{Cauchy}(\mu,\theta)$ & does not exist\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With the table at hand, property 2 and property 3 of the
+\hyperref[prop:mgf-properties]{MGF} work together: we multiply the MGFs and
+look up the result.
+
+\begin{framedexample}{Sums of Binomials and of Poissons}\label{ex:mgf-sums}
+\textbf{(1)} Let $X_1\sim\mathrm{Bin}(n_1,p)$ and $X_2\sim\mathrm{Bin}(n_2,p)$
+be independent, with the same $p$, and write $q=1-p$. What is the
+distribution of $Y=X_1+X_2$? By property 2,
+\[
+\varphi_Y(t)=\varphi_1(t)\,\varphi_2(t)=(pe^t+q)^{n_1}(pe^t+q)^{n_2}
+=(pe^t+q)^{n_1+n_2},
+\]
+which is the MGF of a $\mathrm{Bin}(n_1+n_2,p)$. Since the MGF
+characterises the distribution, $Y\sim\mathrm{Bin}(n_1+n_2,p)$: putting
+together $n_1$ and $n_2$ trials we get $n_1+n_2$ trials.
+
+\textbf{(2)} Let $X_1\sim\mathrm{Pois}(\mu_1)$ and
+$X_2\sim\mathrm{Pois}(\mu_2)$ be independent, and $Y=X_1+X_2$. In the same
+way,
+\[
+\varphi_Y(t)=e^{\mu_1(e^t-1)}\,e^{\mu_2(e^t-1)}=e^{(\mu_1+\mu_2)(e^t-1)},
+\]
+the MGF of a $\mathrm{Pois}(\mu_1+\mu_2)$, so
+$Y\sim\mathrm{Pois}(\mu_1+\mu_2)$.
+\end{framedexample}
+
+\begin{framedexample}{The average of Normal variables}\label{ex:mgf-normal-average}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}N(\mu,\sigma^2)$ and let
+$\bar X_n=\frac1n\sum_{i=1}^nX_i$ be their average. What is the
+distribution of $\bar X_n$?
+
+Its mean and variance we already know. By
+\hyperref[prop:linear-vector]{linearity},
+$\mathbb{E}(\bar X_n)=\frac1n\,n\,\mathbb{E}(X)=\mu$, and by the
+\hyperref[cor:var-independent]{variance of a sum of independent variables},
+$\mathrm{Var}(\bar X_n)=\frac{1}{n^2}\,n\,\mathrm{Var}(X)=\sigma^2/n$. But
+two numbers are not a whole distribution. The MGF gives us all of it:
+\begin{align*}
+\varphi_{\bar X_n}(t)
+&=\mathbb{E}\big(e^{t\bar X_n}\big)
+=\mathbb{E}\Big(\prod_{i=1}^ne^{\frac tnX_i}\Big)\\
+&=\Big(\mathbb{E}\big(e^{\frac tnX_i}\big)\Big)^n
+&&\text{iid: product of $n$ equal expectations}\\
+&=\varphi_{X_i}\Big(\frac tn\Big)^n
+=\exp\Big\{\frac tn\,\mu+\frac12\,\sigma^2\Big(\frac tn\Big)^2\Big\}^n
+&&\text{Normal MGF from the table}\\
+&=\exp\Big\{t\mu+\frac12\,\frac{\sigma^2}{n}\,t^2\Big\}.
+\end{align*}
+This is the MGF of a Normal with mean $\mu$ and a shrunk variance
+$\sigma^2/n$, so
+\[
+\bar X_n\sim N\Big(\mu,\frac{\sigma^2}{n}\Big)\qquad\text{for every }n.
+\]
+\end{framedexample}
+
+\section{Exact and asymptotic results for the average}\label{sec:average-exact-asymptotic}
+
+The last example is an \textbf{exact} result: if the population is Normal,
+we know the sampling distribution of $\bar X_n$ exactly, for any sample
+size $n$:
+\[
+X_1,\ldots,X_n\overset{\text{iid}}{\sim}N(\mu,\sigma^2)
+\quad\Longrightarrow\quad
+\bar X_n\sim N\Big(\mu,\frac{\sigma^2}{n}\Big)\qquad\text{for any }n.
+\]
+What if the population is not Normal? Then we must settle for
+\textbf{asymptotic} results, valid when $n$ is large. Let
+$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
+$\mu=\mathbb{E}(X)<+\infty$ and $\sigma^2=\mathrm{Var}(X)<+\infty$, and
+nothing else. Then:
+\begin{itemize}
+\item \textbf{qualitative}: by the central limit theorem,
+$\bar X_n\overset{\cdot}{\sim}N(\mu,\sigma^2/n)$ for large $n$;
+\item \textbf{quantitative}: if moreover the third moment
+$\mu_3=\mathbb{E}|X-\mu|^3$ is finite, the Berry--Esseen theorem tells us
+how fast this happens. Writing $G_n$ for the CDF of the standardised
+average $(\bar X_n-\mu)/(\sigma/\sqrt n)$ and $\Phi$ for the CDF of
+$N(0,1)$,
+\[
+L_\infty(G_n,\Phi)=\sup_t\big|G_n(t)-\Phi(t)\big|
+\leq\frac{33}{4}\,\frac{\mu_3}{\sigma^3}\,\frac{1}{\sqrt n}
+=O\Big(\frac{1}{\sqrt n}\Big).
+\]
+The order $1/\sqrt n$ is the \textbf{rate}: the largest distance between
+the two CDFs goes to zero like $1/\sqrt n$.
+\end{itemize}
+The exact result is narrow, it needs a Normal population, but it holds for
+every $n$. The asymptotic results are broad, they need almost nothing, but
+they are approximations.
+
+\section{Estimating the CDF}\label{sec:estimating-cdf}
+
+We now have probability tools for averages. Let us put them to work on a
+problem of statistical inference, our notable example: learning a whole
+distribution from data.
+
+Let us take the \hyperref[sec:cdf-two-problems]{two problems of
+estimating the CDF} again. We observe
+$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$, and the only
+\textbf{assumption} is that the CDF $F_X(x)=P(X\leq x)$ exists, which is
+always true: we do not assume that $F_X$ is Normal, or that it belongs to
+any family described by a few numbers. Goal 1, the pointwise problem, is
+to learn $\theta^{(0)}=F_X(x_0)\in[0,1]$ for a fixed $x_0$; Goal 2, the
+uniform problem, is to learn the whole $\theta=F_X(\cdot)\in\mathcal{F}$.
+Can we now solve them?
+
+What algorithm should we use? For both goals, the same one.
+
+\begin{frameddefn}{Empirical distribution function}\label{def:ecdf}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$. The \textbf{empirical
+distribution function} (ECDF) is the CDF that puts mass $\frac1n$ on each
+data point:
+\[
+\hat F_n(x)=\frac1n\sum_{i=1}^nW_i^x,
+\qquad\text{where}\qquad
+W_i^x=\mathbb{I}(X_i\leq x)=
+\begin{cases}
+1&\text{if }X_i\leq x,\\
+0&\text{if }X_i>x.
+\end{cases}
+\]
+\end{frameddefn}
+
+In words, $\hat F_n(x)$ is the fraction of data points that fall at or
+below $x$. It is a staircase that jumps by $\frac1n$ at each observation.
+Since the data are random, so is the staircase: each new sample draws a
+different one, as in the figure, where six samples of $n=20$ heights give
+six ECDFs (in blue) around the true CDF (in orange).
+
+\begin{center}
+\includegraphics[width=.7\linewidth]{assets/ecdf-realizations.pdf}
+\end{center}
+
+Why is this a good idea? Fix $x$. Each $W_i^x$ is a function of a single
+$X_i$, so the $W_i^x$ are iid too, and each takes only the values $0$ and
+$1$:
+\[
+W_i^x\overset{\text{iid}}{\sim}\mathrm{Ber}(p_x),
+\qquad p_x=P(W_i^x=1)=P(X_i\leq x)=F_X(x).
+\]
+So, for fixed $x$, $\hat F_n(x)$ is just an average of iid Bernoulli
+variables whose mean is exactly the unknown $F_X(x)$. And we know a lot
+about averages of iid random variables.
+
+\subsection{The pointwise problem}\label{sec:ecdf-pointwise}
+
+Let us start from Goal 1: learn $\theta^{(0)}=F_X(x_0)$ from
+$X_1,\ldots,X_n$, with the algorithm $\hat F_n(x_0)$. How good is it? We
+measure it with the square \hyperref[def:loss]{loss}
+\[
+L\big(\theta^{(0)},\hat F_n(x_0)\big)=\big(F_X(x_0)-\hat F_n(x_0)\big)^2,
+\]
+and, since the loss is random, with its expected value, the
+\hyperref[def:risk]{risk}, taken over the sampling distribution $G_n$ of
+$\hat F_n(x_0)$. The risk of the square loss splits into two parts:
+\[
+\mathbb{E}_{G_n}\big(F_X(x_0)-\hat F_n(x_0)\big)^2
+=\underbrace{\mathrm{bias}^2\big(\hat F_n(x_0)\big)}_{\text{(A)}}
++\underbrace{\mathrm{Var}\big(\hat F_n(x_0)\big)}_{\text{(B)}}.
+\]
+
+Let us start from part (B):
+\begin{align*}
+\mathrm{Var}\big(\hat F_n(x_0)\big)
+&=\frac{1}{n^2}\sum_{i=1}^n\mathrm{Var}\big(W_i^{x_0}\big)
+&&\text{\hyperref[cor:var-independent]{independent} $W_i^{x_0}$}\\
+&=\frac{F_X(x_0)\big(1-F_X(x_0)\big)}{n}
+&&\text{$W_i^{x_0}\sim\mathrm{Ber}\big(F_X(x_0)\big)$}\\
+&\leq\frac{1}{4n}
+&&\text{$p(1-p)\leq\tfrac14$ for $p\in[0,1]$.}
+\end{align*}
+The last bound holds because the parabola $p(1-p)$ reaches its maximum
+$\frac14$ at $p=\frac12$. It no longer depends on the unknown $F_X$, and
+$\frac{1}{4n}\to0$ as $n\to+\infty$: the variance vanishes, whatever the
+ground truth is.
+
+Now part (A). Again because the data are iid,
+\[
+\mathbb{E}_{G_n}\big(\hat F_n(x_0)\big)
+=\mathbb{E}\big(\mathbb{I}(X\leq x_0)\big)
+=F_X(x_0)=\theta^{(0)},
+\]
+the mean of a $\mathrm{Ber}(F_X(x_0))$. So
+$\mathrm{bias}(\hat F_n(x_0))=0$ for every $\theta^{(0)}$: the ECDF is
+unbiased \emph{uniformly} over the parameter space, exactly the kind of
+property the frequentist view asks for, since we do not know the ground
+truth.
+
+Putting the two parts together, we can draw three conclusions.
+
+\textbf{Conclusion 1 (qualitative).} The risk is $0+\mathrm{Var}\leq
+\frac{1}{4n}\to0$, so the ECDF is \textbf{risk consistent} for
+$\theta^{(0)}$ under the square loss. Another way to say the same thing is
+that $\hat F_n(x_0)$ converges to $\theta^{(0)}$ in quadratic mean, which
+implies convergence in probability:
+\[
+\hat F_n(x_0)\xrightarrow{\ \text{q.m.}\ }\theta^{(0)}
+\quad\Longrightarrow\quad
+\hat F_n(x_0)\xrightarrow{\ P\ }\theta^{(0)}.
+\]
+This last fact we already knew: $\hat F_n(x_0)$ is an average of iid
+variables, so it is the law of large numbers.
+
+\textbf{Conclusion 2 (quantitative).} How far from $\theta^{(0)}$ can
+$\hat F_n(x_0)$ be, for a given $n$? Chebyshev's inequality,
+$P(|Y-\mathbb{E}(Y)|>t)\leq\mathrm{Var}(Y)/t^2$, together with the bound on
+the variance, gives
+\[
+P\big(|\hat F_n(x_0)-\theta^{(0)}|>t\big)\leq\frac{1}{4nt^2}.
+\]
+Is it enough? No, we can do better. Since the $W_i^{x_0}$ are bounded,
+Hoeffding's inequality applies and gives a bound that goes to zero
+exponentially fast in $n$:
+\[
+P\big(|\hat F_n(x_0)-\theta^{(0)}|>t\big)\leq2\,e^{-2nt^2}.
+\]
+
+\begin{todobox}
+Hoeffding's inequality was used here without being introduced: add it,
+with its statement for averages of bounded iid variables, where the
+concentration inequalities are written (source: Topic 10, ``Convergence
+\& Concentration Inequalities'', on elearning).
+\end{todobox}
+
+\textbf{Conclusion 3 (sampling distribution in large samples).} For
+$n\gg0$, the central limit theorem gives
+\[
+\frac{\hat F_n(x_0)-F_X(x_0)}{\sqrt{F_X(x_0)\big(1-F_X(x_0)\big)/n}}
+\xrightarrow{\ d\ }Z\sim N(0,1).
+\]
+
+Keep in mind that the probability toolkit is applied to the random
+variables that the algorithm averages, the Bernoulli $W_i^{x_0}$, not to
+$X$ and its unknown $F_X$. This is why we need no assumption on $F_X$.
+
+\begin{framedexample}{Berry--Esseen for the ECDF}\label{ex:ecdf-berry-esseen}
+To apply the quantitative version of the CLT, Berry--Esseen, we need to
+know whether the third moment of our Bernoulli is finite. Let
+$W\sim\mathrm{Ber}(p)$ with $p=F_X(x_0)$. Then $|W-p|^3$ is $(1-p)^3$ with
+probability $p$ and $p^3$ with probability $1-p$, so
+\[
+\mu_3=\mathbb{E}|W-p|^3=p(1-p)^3+(1-p)p^3=p(1-p)\big[(1-p)^2+p^2\big]
+\leq\frac14,
+\]
+finite for every $p$. So Berry--Esseen applies, and the CDF of the
+standardised $\hat F_n(x_0)$ approaches $\Phi$ at rate $1/\sqrt n$.
+\end{framedexample}
+
+\subsection{The uniform problem}\label{sec:ecdf-uniform}
+
+Now Goal 2: learn the whole $\theta=F_X(\cdot)$ from
+$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$, uniformly in $x$. A loss
+must now compare two functions. We take the largest gap between them:
+\[
+L_\infty\big(\hat F_n,F_X\big)=\sup_x\big|\hat F_n(x)-F_X(x)\big|.
+\]
+Is the ECDF still risk consistent, that is, does
+\[
+R_{F_X}\big(\hat F_n\big)=\mathbb{E}_{G_n}\Big(L_\infty\big(\hat F_n,F_X\big)\Big)
+\xrightarrow{\ n\ }0\,?
+\]
+The pointwise analysis does not answer: it controls one $x$ at a time,
+while the supremum looks at all of them at once. We can do even more than
+asked, and turn the ``on average'' statement into an ``almost sure'' one.
+This is the uniform version of the law of large numbers.
+
+\begin{framedthm}{Glivenko--Cantelli}\label{thm:glivenko-cantelli}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$. For every
+$F_X\in\mathcal{F}$,
+\[
+\sup_x\big|\hat F_n(x)-F_X(x)\big|\xrightarrow{\ n\ }0
+\qquad\text{with probability }1.
+\]
+\end{framedthm}
+
+The theorem is sometimes called, emphatically, the \textbf{fundamental
+theorem of statistics}. It is a qualitative result: it holds for any true
+$F_X$, and it controls the worst case over $x$. As Hoeffding quantifies the
+law of large numbers, the next inequality quantifies Glivenko--Cantelli.
+
+\begin{framedthm}{Dvoretzky--Kiefer--Wolfowitz inequality}\label{thm:dkw}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$. For every $t>0$, and
+uniformly over $F_X$,
+\[
+P\Big(\sup_x\big|\hat F_n(x)-F_X(x)\big|>t\Big)\leq2\,e^{-2nt^2}.
+\]
+\end{framedthm}
+
+\begin{todobox}
+Prove the two theorems above: the proofs were not given in class.
+\end{todobox}
+
+The bound is the same we got from Hoeffding for a single point $x_0$, but
+now it holds for all $x$ at once, and for every $F_X$. And, like
+Hoeffding, it is a finite-sample result, valid for every $n$, not only in
+the limit.
+
+\fi
 
 \end{document}

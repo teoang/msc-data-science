@@ -209,15 +209,28 @@
 
 **19 November**
 
-- [ ] Statistical inference: the sampling distribution of an algorithm, the frequentist and the Bayesian view.
+- [x] Statistical inference: the big picture and the sampling distribution of an algorithm.
+- [x] Frequentist and Bayesian inference.
+- [x] Nonparametric and parametric models.
+- [x] Estimating the CDF: the pointwise and the uniform problem.
+- [x] Point estimation: estimators, bias and standard error, loss and risk.
 
 **20 November**
 
-- [ ] Point estimation: the quadratic loss and the mean squared error.
+- [x] The mean squared error of an estimator, the bias–variance decomposition, unbiased estimators and the bias–variance trade-off.
+- [x] Comparing estimators: risk functions, inadmissible estimators, two estimators with no winner.
+- [x] Properties of a good estimator: risk consistency, accuracy and precision, asymptotic normality.
+- [x] Concentration inequalities: Markov, Chebyshev, Chebyshev for the average and Hoeffding; the coin example.
 
 **25 November**
 
 - [ ] Probability tools for averages: modes of convergence, the law of large numbers, the central limit theorem and exact results.
+
+**26 November**
+
+- [ ] The moment generating function: properties, moments, sums of independent variables and the average of Normals.
+- [ ] Exact and asymptotic results for the average.
+- [ ] Estimating the CDF: the empirical distribution function, the pointwise problem, Glivenko–Cantelli and the DKW inequality.
 
 </details>
 

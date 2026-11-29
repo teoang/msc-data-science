@@ -740,3 +740,20 @@ arrows(0, dnorm(1), 1, dnorm(1), length = .06, code = 3, col = orange)
 text(.5, dnorm(1), expression(sigma), pos = 3, col = orange)
 axis(1, at = c(-1, 0, 1), labels = expression(mu - sigma, mu, mu + sigma))
 dev.off()
+
+# Six realizations of the ECDF of n = 20 heights, against the true CDF
+set.seed(26)
+pdf("assets/ecdf-realizations.pdf", width = 5, height = 2.6,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 2.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2)
+x <- seq(169, 181, length.out = 400)
+plot(x, pnorm(x, 175, 2), type = "n", xlab = "x (cm)", ylab = expression(hat(F)[n](x)),
+     ylim = c(0, 1), bty = "n")
+grid(col = grid_col)
+for (k in 1:6) {
+  s <- sort(rnorm(20, 175, 2))
+  lines(stepfun(s, (0:20) / 20), do.points = FALSE, col = adjustcolor(blue, .55),
+        verticals = TRUE, xlim = range(x))
+}
+lines(x, pnorm(x, 175, 2), col = orange, lwd = 2)
+dev.off()
