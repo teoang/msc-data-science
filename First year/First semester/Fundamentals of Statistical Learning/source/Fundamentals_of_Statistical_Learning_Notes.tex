@@ -5538,8 +5538,11 @@ study the modes of convergence.
 
 Under the square loss, the two terms of the mse have a familiar
 interpretation: the bias measures the lack of \textbf{accuracy}, the
-variance the lack of \textbf{precision}. Let us picture it with an archery
-contest. Robin Hood and the Sheriff of Nottingham each shoot $5$ arrows at
+variance the lack of \textbf{precision}. What do the four combinations of
+low and high bias and variance look like?
+
+\begin{framedexample}{An archery contest}\label{ex:archery}
+Robin Hood and the Sheriff of Nottingham each shoot $5$ arrows at
 a target $50$ metres away. The Sheriff shoots first, and his $5$ arrows
 land one atop the other, a dazzling display of precision; unfortunately,
 all of them hit a cow grazing peacefully nearby, so his accuracy leaves
@@ -5564,6 +5567,7 @@ where the arrow lands is the estimate $\hat\theta(\underline{x}_n)$.
 The Sheriff is the third target: precise but biased. A good estimator is
 the first one, and consistency asks that, as $n$ grows, all the arrows end
 up in the centre.
+\end{framedexample}
 
 \textbf{2. Asymptotic normality (not required, but useful).} The estimator
 $\hat\theta_n=\hat\theta(X_1,\ldots,X_n)$, with
