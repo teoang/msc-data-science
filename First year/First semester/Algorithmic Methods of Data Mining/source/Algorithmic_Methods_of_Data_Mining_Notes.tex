@@ -11125,27 +11125,57 @@ the lightest edge that leaves $S$. We keep the crossing edges in a
 \end{algorithmic}
 \end{framedalgo}
 
+\newcommand{\edgeheap}[2]{% caption, items edge/weight in level order (at most 5)
+  \begin{tikzpicture}[x=0.95cm,y=0.72cm,baseline=(cap.base),
+    h/.style={draw,rounded corners=2pt,fill=yellow!45,font=\scriptsize,
+      inner sep=2pt,minimum width=0.66cm}]
+    \node[font=\scriptsize] (cap) at (0,0.75) {#1};
+    \path (-1.45,0) (1.2,0);
+    \if\relax\detokenize{#2}\relax
+      \node[font=\scriptsize] at (0,0) {empty};
+    \else
+      \foreach \e/\k [count=\i] in {#2} {
+        \ifcase\i\or\def\xy{(0,0)}\or\def\xy{(-0.6,-1)}\or
+          \def\xy{(0.6,-1)}\or\def\xy{(-1.05,-2)}\or\def\xy{(-0.1,-2)}\fi
+        \node[h] (h\i) at \xy {$\e{:}\k$};
+        \ifcase\i\or\or\draw (h1)--(h2);\or\draw (h1)--(h3);\or
+          \draw (h2)--(h4);\or\draw (h2)--(h5);\fi}
+    \fi
+  \end{tikzpicture}}
 Let us run it on the same graph from $s=1$. The blue nodes are in $S$,
 the green edges are in the heap and the red ones are in $T$. On a tie
-we take the edge that comes first in the order of the names.
+we take the edge that comes first in the order of the names. On the
+right we also draw the heap, writing $12{:}3$ for the edge $\{1,2\}$ with
+key $3$.
 
 \medskip
 \mststep{d,u,u,u,u}{}{1/2,1/3,1/5}{}
-  {\textbf{Start.} $S=\{1\}$. The heap holds the edges of $1$.}
+  {\textbf{Start.} $S=\{1\}$. The heap holds the edges of $1$.\\[4pt]
+   \edgeheap{start}{12/3,13/3,15/5}}
 \mststep{d,d,u,u,u}{1/2}{1/3,1/5,2/4,2/5}{}
   {\textbf{Take $\{1,2\}$} (weight $3$, tied with $\{1,3\}$).\\
-   $2$ enters $S$: insert $\{2,4\}$ and $\{2,5\}$.}
+   $2$ enters $S$: insert $\{2,4\}$ and $\{2,5\}$.\\[4pt]
+   \edgeheap{take $12$}{13/3,15/5}\hfill
+   \edgeheap{insert $24$}{24/2,15/5,13/3}\hfill
+   \edgeheap{insert $25$}{24/2,25/2,13/3,15/5}}
 \mststep{d,d,u,d,u}{1/2,2/4}{1/3,1/5,2/5,3/4,4/5}{}
   {\textbf{Take $\{2,4\}$} (weight $2$, tied with $\{2,5\}$).\\
-   $4$ enters $S$: insert $\{3,4\}$ and $\{4,5\}$.}
+   $4$ enters $S$: insert $\{3,4\}$ and $\{4,5\}$.\\[4pt]
+   \edgeheap{take $24$}{25/2,15/5,13/3}\hfill
+   \edgeheap{insert $34$}{25/2,34/2,13/3,15/5}\hfill
+   \edgeheap{insert $45$}{45/1,25/2,13/3,15/5,34/2}}
 \mststep{d,d,u,d,d}{1/2,2/4,4/5}{1/3,3/4}{}
   {\textbf{Take $\{4,5\}$} (weight $1$).\\
    $5$ enters $S$: remove $\{1,5\}$ and $\{2,5\}$, which no longer cross
-   the cut.}
+   the cut.\\[4pt]
+   \edgeheap{take $45$}{25/2,34/2,13/3,15/5}\hfill
+   \edgeheap{remove $15$}{25/2,34/2,13/3}\hfill
+   \edgeheap{remove $25$}{34/2,13/3}}
 \mststep{d,d,d,d,d}{1/2,2/4,4/5,3/4}{}{}
   {\textbf{Take $\{3,4\}$} (weight $2$).\\
    $3$ enters $S$: remove $\{1,3\}$. Now $S=V$: stop. The MST weighs
-   $3+2+1+2=8$.}
+   $3+2+1+2=8$.\\[4pt]
+   \edgeheap{take $34$}{13/3}\hspace{0.5cm}\edgeheap{remove $13$}{}}
 
 Every edge enters the heap at most once and leaves it at most once, and
 each operation costs $O(\log|E|)$ (to remove an edge from the middle of
