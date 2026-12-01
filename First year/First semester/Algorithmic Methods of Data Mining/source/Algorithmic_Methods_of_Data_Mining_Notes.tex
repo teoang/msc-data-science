@@ -11411,6 +11411,37 @@ The \emph{harmonic closeness} of a node $u$ is
 where $1/d_{u,v}=0$ if there is no path between $u$ and $v$.
 \end{frameddefn}
 
+Let us remove the edge $\{2,5\}$ from our graph, so that node $5$ is
+isolated:
+
+\medskip
+\par\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \begin{tikzpicture}[x=0.8cm,y=0.8cm,
+    v/.style={font=\scriptsize,text=PlotBlue,inner sep=2pt}]
+    \node[gnode] (1) at (0,0.8) {$1$};
+    \node[gnode] (2) at (1.5,0.8) {$2$};
+    \node[gnode] (3) at (1.5,-0.6) {$3$};
+    \node[gnode] (4) at (0,-0.6) {$4$};
+    \node[gnode] (5) at (3,0.1) {$5$};
+    \draw (1)--(2) (1)--(4) (2)--(3) (2)--(4);
+    \node[v,anchor=east] at (1.west) {$\frac58$};
+    \node[v,anchor=west] at (2.east) {$\frac34$};
+    \node[v,anchor=west] at (3.east) {$\frac12$};
+    \node[v,anchor=east] at (4.west) {$\frac58$};
+    \node[v,anchor=west] at (5.east) {$0$};
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  Node $1$ is at distance $1,2,1,\infty$ from $2,3,4,5$:
+  $\frac14\left(1+\frac12+1+0\right)=\frac58$.\\[3pt]
+  Node $2$: $\frac14(1+1+1+0)=\frac34$.\\[3pt]
+  Node $3$: $\frac14\left(\frac12+1+\frac12+0\right)=\frac12$.\\[3pt]
+  Node $4$: $\frac14\left(1+1+\frac12+0\right)=\frac58$.\\[3pt]
+  Node $5$ reaches nobody: $\frac14(0+0+0+0)=0$.
+\end{minipage}
+\par\medskip
+
 \subsection{Betweenness centrality}
 
 A node is important if it is a bridge: many shortest paths between the
@@ -11434,6 +11465,8 @@ the normalised version is
   \mathrm{Betweenness}_{\mathrm{norm}}(u)=
     \frac{2\,\mathrm{Betweenness}(u)}{(|V|-1)(|V|-2)} .
 \]
+
+Let us compute it on the first graph, with the edge $\{2,5\}$ back:
 
 \medskip
 \cenfig{1/0,2/5,3/0,4/0,5/0}
