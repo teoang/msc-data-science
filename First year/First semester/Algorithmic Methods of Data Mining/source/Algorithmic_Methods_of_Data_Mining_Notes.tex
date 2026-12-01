@@ -11225,9 +11225,29 @@ representative:
   {$\textsc{Union}(3,4)$: we hang the root of the smaller tree under the
    root of the larger one.}
 
+How deep can a node end up? Let us merge $\{1,2\}$ and $\{3,4,5\}$ and
+follow node $2$:
+
+\medskip
+\ufstep{\node[gnode] (1) at (0,1) {$1$}; \node[gnode,fill=yellow!45] (2) at (0,0) {$2$};
+    \node[gnode] (4) at (2,1) {$4$}; \node[gnode] (3) at (1.4,0) {$3$};
+    \node[gnode] (5) at (2.6,0) {$5$};
+    \draw[->] (2)--(1); \draw[->] (3)--(4); \draw[->] (5)--(4);}
+  {\textbf{Before.} Node $2$ is at depth $1$, in a set of $2$ nodes.}
+\ufstep{\node[gnode] (4) at (0,1) {$4$}; \node[gnode] (3) at (-0.9,0) {$3$};
+    \node[gnode] (5) at (0,0) {$5$}; \node[gnode] (1) at (0.9,0) {$1$};
+    \node[gnode,fill=yellow!45] (2) at (0.9,-1) {$2$};
+    \draw[->] (3)--(4); \draw[->] (5)--(4); \draw[->] (2)--(1);
+    \draw[->,PlotRed,very thick] (1)--(4);}
+  {\textbf{After $\textsc{Union}(2,3)$.} The smaller tree hangs under $4$:
+   only its nodes, $1$ and $2$, go one level deeper. Node $2$ is now at
+   depth $2$, in a set of $2+3=5\ge2\cdot2$ nodes.}
+
 A node goes one level deeper only when its set is merged into one at
-least as large, so its set at least doubles. This can happen at most
-$\log_2|V|$ times, so both operations cost $O(\log|V|)$.
+least as large, so its set at least doubles. After $h$ descents its set
+has at least $2^h$ nodes, but it cannot have more than $|V|$: so
+$2^h\le|V|$, that is, $h\le\log_2|V|$. Both operations then cost
+$O(\log|V|)$.
 
 \Needspace{16\baselineskip}
 \begin{framedalgo}{Kruskal}\label{alg:kruskal}
