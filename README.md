@@ -399,6 +399,12 @@
 - [x] Dijkstra's algorithm and its running time, without and with a heap.
 - [x] Spanning trees and minimum spanning trees.
 
+**30 November**
+
+- [x] The cut property and its proof.
+- [x] Prim's algorithm with a min-heap and Kruskal's algorithm with union-find, and their running times.
+- [x] Node centrality: degree, closeness, harmonic closeness and betweenness.
+
 </details>
 
 ## About

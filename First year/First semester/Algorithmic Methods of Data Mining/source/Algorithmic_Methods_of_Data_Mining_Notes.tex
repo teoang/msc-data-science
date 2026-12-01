@@ -10983,4 +10983,379 @@ cheapest one weighs $8$:
 \stgraph{4/5,3/4,2/4,1/2}{an MST, weight $8$}
 \end{center}
 
+\lecturestart{30 November}
+
+\section{The cut property}
+\label{sec:cut-property}
+
+How do we find an \hyperref[def:mst]{MST} of a connected graph? Trying all the spanning trees
+and choosing the one of minimum weight is too slow. It would help to have a rule that tells us, for a single
+edge, that it is safe to take it. The rule comes from splitting the
+nodes into two groups.
+
+\begin{frameddefn}{Cut}\label{def:cut}
+A \emph{cut} of a graph $G=(V,E)$ is a partition $(S,V\setminus S)$ of
+its nodes into two non-empty sets.
+\end{frameddefn}
+
+\newcommand{\mstedge}[3]{% style, endpoints (smaller first)
+  \ifnum#2#3=15
+    \draw[#1] (1) to[out=0,in=0,looseness=1.6] (5);
+  \else \draw[#1] (#2)--(#3);\fi}
+\newcommand{\mstgraph}[4]{% node states, tree edges, crossing edges, rejected edges
+  \begin{tikzpicture}[x=1cm,y=0.95cm,
+    u/.style={gnode,fill=white},
+    d/.style={gnode,fill=PlotBlue!30},
+    w/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+    \foreach \st [count=\i] in {#1} {
+      \ifcase\i\or\def\xy{(0.5,2.4)}\or\def\xy{(1.8,1.6)}\or
+        \def\xy{(-0.3,1.4)}\or\def\xy{(0.8,0.4)}\or\def\xy{(1.8,-0.8)}\fi
+      \node[\st] (\i) at \xy {$\i$};}
+    \foreach \a/\b in {1/2,1/3,3/4,2/4,4/5,2/5,1/5}
+      {\mstedge{gray,dashed}{\a}{\b}}
+    \if\relax\detokenize{#3}\relax\else
+      \foreach \a/\b in {#3} {\mstedge{green!55!black,very thick}{\a}{\b}}\fi
+    \if\relax\detokenize{#4}\relax\else
+      \foreach \a/\b in {#4} {\mstedge{orange,very thick,densely dotted}{\a}{\b}}\fi
+    \if\relax\detokenize{#2}\relax\else
+      \foreach \a/\b in {#2} {\mstedge{PlotRed,very thick}{\a}{\b}}\fi
+    \foreach \a/\b/\l in {1/2/3,1/3/3,3/4/2,2/4/2,4/5/1,2/5/2}
+      \path (\a)--(\b) node[w,pos=0.5] {$\l$};
+    \path (1) to[out=0,in=0,looseness=1.6] node[w,pos=0.5] {$5$} (5);
+  \end{tikzpicture}}
+\newcommand{\mststep}[5]{% as \mstgraph, then the text
+  \par\noindent
+  \begin{minipage}[c]{0.36\textwidth}\centering
+    \mstgraph{#1}{#2}{#3}{#4}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.6\textwidth}\small #5\end{minipage}
+  \par\medskip}
+
+For example, let us cut the five-node graph of the spanning trees:
+
+\medskip
+\mststep{d,d,u,u,u}{}{}{}
+  {$S=\{1,2\}$, in blue, and $V\setminus S=\{3,4,5\}$, in white.}
+
+\begin{frameddefn}{Crossing edge}\label{def:crossing-edge}
+An edge \emph{crosses} the cut $(S,V\setminus S)$ if it has one endpoint
+in $S$ and the other in $V\setminus S$.
+\end{frameddefn}
+
+\medskip
+\mststep{d,d,u,u,u}{}{1/3,1/5,2/4,2/5}{}
+  {The green edges cross the cut $(\{1,2\},\{3,4,5\})$. The lightest ones
+   are $\{2,4\}$ and $\{2,5\}$, with weight $2$.}
+
+\begin{framedprop}{Cut property}\label{prop:cut}
+Let $G$ be a connected weighted graph and $(S,V\setminus S)$ a
+\hyperref[def:cut]{cut}. An edge of minimum weight among those
+\hyperref[def:crossing-edge]{crossing} the cut belongs to some MST of
+$G$.
+\end{framedprop}
+
+The idea is a swap: if a tree does not use the lightest crossing edge,
+we put it in and take out a heavier (or equal) one. Let us first see it
+on a spanning tree of our graph, with $S=\{1,2\}$ and $e=\{2,4\}$:
+
+\medskip
+\mststep{d,d,u,u,u}{1/2,1/3,3/4,4/5}{}{}
+  {\textbf{A tree without $e$.} The red tree weighs $3+3+2+1=9$.}
+\mststep{d,d,u,u,u}{1/2,1/3,3/4,4/5}{2/4}{}
+  {\textbf{Add $e=\{2,4\}$} (green). It closes the cycle $2,1,3,4,2$.
+   The cycle goes from blue to white through $e$, so it must come back
+   through another crossing edge: $f=\{1,3\}$.}
+\mststep{d,d,u,u,u}{1/2,3/4,4/5,2/4}{}{1/3}
+  {\textbf{Remove $f=\{1,3\}$} (orange). The cycle is broken and the
+   nodes are still connected, so we have a spanning tree again. It
+   weighs $9+2-3=8$.}
+
+\begin{proof}
+Let $e$ be a crossing edge of minimum weight and $T$ an MST. If
+$e\in T$, we are done. If $e\notin T$, adding $e$ to $T$ closes a
+cycle, which contains another crossing edge $f\in T$. Let
+$T'=T\cup\{e\}\setminus\{f\}$, which is a spanning tree. Writing $w$ for
+the weight,
+\[
+\begin{aligned}
+  w(T')&=w(T)+w(e)-w(f)
+      &&\quad\text{by the swap},\\
+    &\le w(T)
+      &&\quad\text{since } w(e)\le w(f).
+\end{aligned}
+\]
+Since $T$ is an MST, $T'$ is an MST too, and it contains $e$.
+\end{proof}
+
+Can we use the rule again and again, to build a whole tree? Yes.
+Suppose that the edges chosen so far all belong to an MST $T$, and
+that none of them crosses the cut. The edge $f$ that we remove from
+$T$ crosses the cut, so it is not one of them: $T'$ contains all the
+edges chosen so far, and $e$ as well. The next two algorithms do this;
+they only differ in the cuts they use.
+
+\section{Prim's algorithm}
+\label{sec:prim}
+
+Prim's algorithm grows a single tree from a node $s$. The cut is always
+the same: $S$ is the set of nodes reached so far. At each step we take
+the lightest edge that leaves $S$. We keep the crossing edges in a
+\hyperref[def:binary-min-heap]{min-heap} keyed by weight.
+
+\Needspace{20\baselineskip}
+\begin{framedalgo}{Prim}\label{alg:prim}
+\begin{algorithmic}[1]
+  \Function{Prim}{$G=(V,E)$, $s$}
+    \State $S\gets\{s\}$, \ $T\gets\varnothing$
+    \State $H\gets$ min-heap of the edges $\{s,v\}\in E$, keyed by $l_{s,v}$
+    \While{$S\neq V$}
+      \State $\{u,v\}\gets$ \Call{RemoveMin}{$H$}, with $u\in S$ and $v\notin S$
+      \State $S\gets S\cup\{v\}$
+      \State $T\gets T\cup\{\{u,v\}\}$
+      \For{each $\{v,z\}\in E$ with $z\neq u$}
+        \If{$z\in S$}
+          \State remove $\{v,z\}$ from $H$
+        \Else
+          \State insert $\{v,z\}$ into $H$ with key $l_{v,z}$
+        \EndIf
+      \EndFor
+    \EndWhile
+    \State \Return $T$
+  \EndFunction
+\end{algorithmic}
+\end{framedalgo}
+
+Let us run it on the same graph from $s=1$. The blue nodes are in $S$,
+the green edges are in the heap and the red ones are in $T$. On a tie
+we take the edge that comes first in the order of the names.
+
+\medskip
+\mststep{d,u,u,u,u}{}{1/2,1/3,1/5}{}
+  {\textbf{Start.} $S=\{1\}$. The heap holds the edges of $1$.}
+\mststep{d,d,u,u,u}{1/2}{1/3,1/5,2/4,2/5}{}
+  {\textbf{Take $\{1,2\}$} (weight $3$, tied with $\{1,3\}$).\\
+   $2$ enters $S$: insert $\{2,4\}$ and $\{2,5\}$.}
+\mststep{d,d,u,d,u}{1/2,2/4}{1/3,1/5,2/5,3/4,4/5}{}
+  {\textbf{Take $\{2,4\}$} (weight $2$, tied with $\{2,5\}$).\\
+   $4$ enters $S$: insert $\{3,4\}$ and $\{4,5\}$.}
+\mststep{d,d,u,d,d}{1/2,2/4,4/5}{1/3,3/4}{}
+  {\textbf{Take $\{4,5\}$} (weight $1$).\\
+   $5$ enters $S$: remove $\{1,5\}$ and $\{2,5\}$, which no longer cross
+   the cut.}
+\mststep{d,d,d,d,d}{1/2,2/4,4/5,3/4}{}{}
+  {\textbf{Take $\{3,4\}$} (weight $2$).\\
+   $3$ enters $S$: remove $\{1,3\}$. Now $S=V$: stop. The MST weighs
+   $3+2+1+2=8$.}
+
+Every edge enters the heap at most once and leaves it at most once, and
+each operation costs $O(\log|E|)$ (to remove an edge from the middle of
+the heap, we remember its position). The total is $O(|E|\log|E|)$. In a
+graph without parallel edges $|E|\le|V|^2$, so
+$\log|E|\le2\log|V|$, and the total is $O(|E|\log|V|)$.
+
+\section{Kruskal's algorithm}
+\label{sec:kruskal}
+
+Prim grows one tree. What if we look at all the edges together, and
+always take the cheapest one that does not close a
+\hyperref[def:cycle]{cycle}? This is Kruskal's algorithm: it starts
+with every node alone and joins the pieces until only one is left.
+
+How do we know that an edge closes a cycle? Its endpoints are already in
+the same piece. So we need a data structure that keeps track of the
+pieces.
+
+\begin{frameddefn}{Union-find}\label{def:union-find}
+A \emph{union-find} keeps a partition of $V$ into disjoint sets, with two
+operations: $\textsc{Find}(u)$ returns the representative of the set of
+$u$, and $\textsc{Union}(u,v)$ merges the sets of $u$ and $v$.
+\end{frameddefn}
+
+Two nodes are in the same set exactly when \textsc{Find} returns the
+same representative. We store each set as a tree, whose root is the
+representative:
+
+\newcommand{\ufstep}[2]{%
+  \par\noindent
+  \begin{minipage}[c]{0.36\textwidth}\centering
+    \begin{tikzpicture}[x=0.9cm,y=0.95cm,>=stealth]#1\end{tikzpicture}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.6\textwidth}\small #2\end{minipage}
+  \par\medskip}
+\medskip
+\ufstep{\node[gnode] (4) at (0,1) {$4$}; \node[gnode] (2) at (-0.6,0) {$2$};
+    \node[gnode] (5) at (0.6,0) {$5$}; \node[gnode] (3) at (2,1) {$3$};
+    \draw[->] (2)--(4); \draw[->] (5)--(4);}
+  {The sets $\{2,4,5\}$ and $\{3\}$. To compute $\textsc{Find}(5)$ we
+   follow the arrows up to the root: $4$.}
+\ufstep{\node[gnode] (4) at (0,1) {$4$}; \node[gnode] (2) at (-0.9,0) {$2$};
+    \node[gnode] (5) at (0,0) {$5$}; \node[gnode] (3) at (0.9,0) {$3$};
+    \draw[->] (2)--(4); \draw[->] (5)--(4);
+    \draw[->,PlotRed,very thick] (3)--(4);}
+  {$\textsc{Union}(3,4)$: we hang the root of the smaller tree under the
+   root of the larger one.}
+
+A node goes one level deeper only when its set is merged into one at
+least as large, so its set at least doubles. This can happen at most
+$\log_2|V|$ times, so both operations cost $O(\log|V|)$.
+
+\Needspace{16\baselineskip}
+\begin{framedalgo}{Kruskal}\label{alg:kruskal}
+\begin{algorithmic}[1]
+  \Function{Kruskal}{$G=(V,E)$}
+    \State $T\gets\varnothing$
+    \State start a union-find with every node of $V$ in its own set
+    \State $H\gets$ min-heap of all the edges $\{u,v\}\in E$, keyed by $l_{u,v}$
+    \While{$|T|<|V|-1$}
+      \State $\{u,v\}\gets$ \Call{RemoveMin}{$H$}
+      \If{\Call{Find}{$u$} $\neq$ \Call{Find}{$v$}}
+        \State $T\gets T\cup\{\{u,v\}\}$
+        \State \Call{Union}{$u$, $v$}
+      \EndIf
+    \EndWhile
+    \State \Return $T$
+  \EndFunction
+\end{algorithmic}
+\end{framedalgo}
+
+Let us run it on the same graph, with ties broken as before. The red
+edges are in $T$, the blue nodes are the ones already joined to others,
+and the orange edge is rejected.
+
+\medskip
+\mststep{u,u,u,u,u}{}{}{}
+  {\textbf{Start.} Sets: $\{1\},\{2\},\{3\},\{4\},\{5\}$.}
+\mststep{u,u,u,d,d}{4/5}{}{}
+  {\textbf{Take $\{4,5\}$} (weight $1$).\\
+   Sets: $\{1\},\{2\},\{3\},\{4,5\}$.}
+\mststep{u,d,u,d,d}{4/5,2/4}{}{}
+  {\textbf{Take $\{2,4\}$} (weight $2$).\\
+   Sets: $\{1\},\{3\},\{2,4,5\}$.}
+\mststep{u,d,u,d,d}{4/5,2/4}{}{2/5}
+  {\textbf{Reject $\{2,5\}$} (weight $2$).\\
+   $2$ and $5$ are already in the same set: it would close the cycle
+   $2,4,5,2$.}
+\mststep{u,d,d,d,d}{4/5,2/4,3/4}{}{}
+  {\textbf{Take $\{3,4\}$} (weight $2$).\\
+   Sets: $\{1\},\{2,3,4,5\}$.}
+\mststep{d,d,d,d,d}{4/5,2/4,3/4,1/2}{}{}
+  {\textbf{Take $\{1,2\}$} (weight $3$, tied with $\{1,3\}$).\\
+   Set: $\{1,2,3,4,5\}$. $T$ has $|V|-1=4$ edges: stop. The MST weighs
+   $1+2+2+3=8$.}
+
+Why is it correct? When we take $\{u,v\}$, let $S$ be the set of $u$ in
+the union-find. No edge of $T$ crosses the cut $(S,V\setminus S)$.
+Moreover, $\{u,v\}$ is a lightest crossing edge: no lighter edge
+crosses the cut, because it would have been extracted before and its
+endpoints would now be in the same set. So the
+\hyperref[prop:cut]{cut property} applies.
+
+Each edge is extracted at most once, in $O(\log|E|)$, and needs at most
+two \textsc{Find} and one \textsc{Union}, in $O(\log|V|)$. As for Prim,
+the total is $O(|E|\log|E|)=O(|E|\log|V|)$.
+
+\section{Node centrality}
+\label{sec:centrality}
+
+Which nodes of a graph are the most important? It depends on what we
+mean by important: having many neighbours, being close to everybody, or
+standing on the way between the others. Each meaning gives a measure.
+Let us compute all of them on one unweighted graph with $|V|=5$. The
+blue numbers are the values of the measure.
+
+\subsection{Degree centrality}
+
+A node is important if it has many neighbours.
+
+\begin{frameddefn}{Degree centrality}\label{def:degree-centrality}
+In a simple graph, the \emph{degree centrality} of a node $u$ is its
+\hyperref[def:degree]{degree} $d_u$. Its normalised version divides it
+by the largest possible degree:
+\[
+  d_{\mathrm{norm}}(u)=\frac{d_u}{|V|-1}.
+\]
+\end{frameddefn}
+
+\newcommand{\cenfig}[2]{% labels, text
+  \par\noindent
+  \begin{minipage}[c]{0.4\textwidth}\centering
+    \trgraph{u,c,u,u,u}{}{#1}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.56\textwidth}\small #2\end{minipage}
+  \par\medskip}
+\medskip
+\cenfig{1/2,2/4,3/1,4/2,5/1}
+  {Node $2$ is a neighbour of all the others:
+   $d_{\mathrm{norm}}(2)=\tfrac44=1$.\\[3pt]
+   Node $3$ has one neighbour: $d_{\mathrm{norm}}(3)=\tfrac14$.}
+
+\subsection{Closeness centrality}
+
+A node is important if it is close to all the others, that is, if the
+sum of its \hyperref[def:distance]{distances} is small. To have a large
+value for an important node, we put the sum in the denominator.
+
+\begin{frameddefn}{Closeness centrality}\label{def:closeness}
+In a connected graph, where $d_{u,v}$ is the distance between $u$ and
+$v$, the \emph{closeness centrality} of a node $u$ is
+\[
+  \mathrm{Closeness}(u)=
+    \frac{|V|-1}{\sum_{v\in V\setminus\{u\}}d_{u,v}}.
+\]
+\end{frameddefn}
+
+\medskip
+\cenfig{1/$\frac46$,2/$1$,3/$\frac47$,4/$\frac46$,5/$\frac47$}
+  {Node $2$ is at distance $1$ from all:
+   $\frac{4}{1+1+1+1}=1$.\\[3pt]
+   Node $1$: $\frac{4}{1+1+2+2}=\frac46$.\\[3pt]
+   Node $3$: $\frac{4}{1+2+2+2}=\frac47$.}
+
+What if the graph is not connected? Some distance is infinite, and so
+is the sum. Instead of inverting the sum, we sum the inverses: a node
+that cannot be reached then simply adds $0$.
+
+\begin{frameddefn}{Harmonic closeness}\label{def:harmonic-closeness}
+The \emph{harmonic closeness} of a node $u$ is
+\[
+  \mathrm{Harmonic}(u)=\frac{1}{|V|-1}
+    \sum_{v\in V\setminus\{u\}}\frac{1}{d_{u,v}},
+\]
+where $1/d_{u,v}=0$ if there is no path between $u$ and $v$.
+\end{frameddefn}
+
+\subsection{Betweenness centrality}
+
+A node is important if it is a bridge: many shortest paths between the
+other nodes go through it.
+
+\begin{frameddefn}{Betweenness centrality}\label{def:betweenness}
+Let $\sigma_{st}$ be the number of shortest paths between $s$ and $t$,
+and $\sigma_{st}(u)$ the number of those that go through $u$. In a
+connected undirected graph, the \emph{betweenness centrality} of $u$ is
+\[
+  \mathrm{Betweenness}(u)=
+    \sum_{\substack{\{s,t\}\subseteq V\setminus\{u\}\\ s\neq t}}
+    \frac{\sigma_{st}(u)}{\sigma_{st}} .
+\]
+\end{frameddefn}
+
+The sum has one term for each pair of other nodes, and each term is at
+most $1$. The pairs are $\binom{|V|-1}{2}=\frac{(|V|-1)(|V|-2)}{2}$, so
+the normalised version is
+\[
+  \mathrm{Betweenness}_{\mathrm{norm}}(u)=
+    \frac{2\,\mathrm{Betweenness}(u)}{(|V|-1)(|V|-2)} .
+\]
+
+\medskip
+\cenfig{1/0,2/5,3/0,4/0,5/0}
+  {The pairs without $2$ are $6$. Five of them, $\{1,3\}$, $\{1,5\}$,
+   $\{3,4\}$, $\{3,5\}$ and $\{4,5\}$, have a single shortest path, and it
+   goes through $2$. The pair $\{1,4\}$ has the direct edge. So\\[3pt]
+   $\mathrm{Betweenness}(2)=5$,\quad
+   $\mathrm{Betweenness}_{\mathrm{norm}}(2)=\frac{2\cdot5}{4\cdot3}
+   =\frac56$.\\[3pt]
+   No shortest path goes through the other nodes: they have $0$.}
+
 \end{document}
