@@ -11793,7 +11793,43 @@ $t+1$, we must be in some $s_i$ at step $t$ and then move to $s_j$:
   \qquad\text{that is}\qquad
   \vec q^{(t+1)}=\vec q^{(t)}P .
 \]
-Applying it again and again, $\vec q^{(t)}=\vec q^{(0)}P^t$.
+How does $\vec q^{(t)}$ depend on the starting vector $\vec q^{(0)}$?
+The formula is recursive, so, as for the
+\hyperref[prop:fib-exponential]{recursive Fibonacci algorithm}, we
+expand it. The rule holds at \emph{every} step, so we can apply it to
+the vector on the right as well: replacing $t$ with $t-1$ gives
+$\vec q^{(t-1)}=\vec q^{(t-2)}P$, and replacing $t$ with $t-2$ gives
+$\vec q^{(t-2)}=\vec q^{(t-3)}P$. As before, each underlined term is
+replaced, in the next line, by the expression underlined in the same
+colour.
+
+\textbf{First expansion.}
+\begin{align*}
+  \vec q^{(t)}&=\cul{PlotRed}{\vec q^{(t-1)}}\,P\\
+              &=\cul{PlotRed}{\bigl(\vec q^{(t-2)}P\bigr)}\,P\\
+              &=\vec q^{(t-2)}P^2.
+\end{align*}
+We may drop the brackets because the product of matrices is
+associative: $(\vec q\,P)\,P=\vec q\,(P\,P)$.
+
+\textbf{Second expansion.}
+\begin{align*}
+  \vec q^{(t)}&=\cul{PlotBlue}{\vec q^{(t-2)}}\,P^2\\
+              &=\cul{PlotBlue}{\bigl(\vec q^{(t-3)}P\bigr)}\,P^2\\
+              &=\vec q^{(t-3)}P^3.
+\end{align*}
+
+\textbf{The general pattern.} Each expansion goes one step back in
+time and adds one factor $P$. After $i$ expansions,
+\[
+  \vec q^{(t)}=\vec q^{(t-i)}P^i.
+\]
+
+\textbf{When do we stop?} When we reach the starting vector, that is,
+when $t-i=0$. Taking $i=t$,
+\[
+  \boxed{\vec q^{(t)}=\vec q^{(0)}P^t.}
+\]
 
 Let us take the four-state chain again, starting from $s_2$. The blue
 numbers are the probabilities $\vec q^{(t)}$:
@@ -11816,6 +11852,13 @@ numbers are the probabilities $\vec q^{(t)}$:
    $q_2=0.4\cdot0.4=0.16$,\\
    $q_3=0.4\cdot0.6+0.6\cdot0.1=0.3$,\\
    $q_4=0.6\cdot0.4=0.24$.}
+
+Since $\vec q^{(0)}=(0,1,0,0)$, the vector
+$\vec q^{(2)}=\vec q^{(0)}P^2$ is row $2$ of $P^2$: the entry
+$(P^2)_{2,j}$ is the probability of going from $s_2$ to $s_j$ in
+exactly two steps. For example, the only way from $s_2$ to $s_1$ in two
+steps is $s_2\to s_3\to s_1$, with probability $0.6\cdot0.5=0.3$, which
+is indeed $q^{(2)}_1$.
 
 \subsection{The stationary distribution}
 
