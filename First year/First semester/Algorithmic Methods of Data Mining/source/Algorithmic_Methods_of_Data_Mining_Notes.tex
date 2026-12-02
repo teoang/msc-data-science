@@ -11731,7 +11731,7 @@ What is the transition matrix of the random surfer? For every pair of
 pages, we need the probability of going from page $i$ to page $j$. We
 build it in two steps: first only the clicks, then teleportation.
 
-Without teleportation ($\alpha=0$), the surfer on page $i$ chooses one
+\textbf{1.}\ Without teleportation ($\alpha=0$), the surfer on page $i$ chooses one
 of its links at random, all with the same probability. If the page has
 $d^{\mathrm{out}}_i$ outgoing links, each of them has probability
 $1/d^{\mathrm{out}}_i$. A sink has no link to choose, and we cannot
@@ -11771,7 +11771,7 @@ $1$ when the link is there and $0$ when it is not. For our web graph:
 \end{minipage}
 \par\medskip
 
-With teleportation, the surfer jumps to any page with probability
+\textbf{2.}\ With teleportation, the surfer jumps to any page with probability
 $\alpha$, that is, to each page with probability $\alpha/|V|$:
 \[
   P=\frac{\alpha}{|V|}J+(1-\alpha)P^{\mathrm{RW}},
