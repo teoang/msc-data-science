@@ -11478,4 +11478,451 @@ Let us compute it on the first graph, with the edge $\{2,5\}$ back:
    =\frac56$.\\[3pt]
    No shortest path goes through the other nodes: they have $0$.}
 
+\subsection{Degree centrality in a directed graph}
+
+In a \hyperref[def:directed-graph]{directed graph} a node has two
+degrees, its \hyperref[def:in-out-degree]{in-degree} $d^{\mathrm{in}}_u$
+and its out-degree $d^{\mathrm{out}}_u$, so degree centrality splits in
+two as well. Which one measures importance? Usually the in-degree: a
+node is important if many others point to it.
+
+\begin{frameddefn}{In- and out-degree centrality}\label{def:in-out-centrality}
+In a simple directed graph, the \emph{in-degree centrality} and the
+\emph{out-degree centrality} of a node $u$ are
+\[
+  d^{\mathrm{in}}_{\mathrm{norm}}(u)=\frac{d^{\mathrm{in}}_u}{|V|-1}
+  \qquad\text{and}\qquad
+  d^{\mathrm{out}}_{\mathrm{norm}}(u)=\frac{d^{\mathrm{out}}_u}{|V|-1}.
+\]
+\end{frameddefn}
+
+\newcommand{\webgraph}[2]{% labels node/text, extra options for node 4
+  \begin{tikzpicture}[x=1cm,y=0.85cm,>=stealth,
+    v/.style={font=\scriptsize,text=PlotBlue,inner sep=1pt}]
+    \node[gnode] (1) at (0,2) {$1$};
+    \node[gnode] (2) at (1.8,1.4) {$2$};
+    \node[gnode] (3) at (1.2,-0.4) {$3$};
+    \node[gnode,#2] (4) at (-0.9,-0.4) {$4$};
+    \node[gnode] (5) at (-1.5,1.4) {$5$};
+    \draw[->] (1)--(2); \draw[->] (1)--(3);
+    \draw[->] (2) to[bend left=15] (3); \draw[->] (3) to[bend left=15] (2);
+    \draw[->] (2)--(4); \draw[->] (2)--(5);
+    \draw[->] (3)--(4); \draw[->] (5)--(4); \draw[->] (5)--(3);
+    \if\relax\detokenize{#1}\relax\else
+      \foreach \x/\l in {#1} {
+        \ifcase\x\or\def\dd{north/south}\or\def\dd{east/west}\or
+          \def\dd{south/north}\or\def\dd{south/north}\or\def\dd{west/east}\fi
+        \foreach \da/\db in \dd
+          \node[v,anchor=\db] at (\x.\da) {$\l$};}\fi
+  \end{tikzpicture}}
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \webgraph{1/0,2/2,3/3,4/3,5/1}{}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  The blue numbers are the in-degrees. Nodes $3$ and $4$ have the most
+  incoming arcs: in-degree centrality $\frac34$. Node $1$ has none: $0$.
+\end{minipage}
+\par\medskip
+
+\lecturestart{1 December}
+
+\section{PageRank}
+\label{sec:pagerank}
+
+A search engine finds thousands of pages that contain the words of a
+query. In what order should it show them? Some pages are more relevant
+to the query, and some are more important in general. The web is a
+directed graph, so the second question is a question of centrality.
+
+\begin{frameddefn}{Web graph}\label{def:web-graph}
+A \emph{web graph} is a simple directed graph whose nodes are web pages,
+with an arc $(i,j)$ when page $i$ has a link to page $j$.
+\end{frameddefn}
+
+For example, take three pages of a small site: a home page that links
+to a news page and to a contacts page, and a news page that links back
+to the home page.
+
+\newcommand{\browser}[3]{% position, address, link lines
+  \begin{scope}[shift={#1}]
+    \draw[rounded corners=3pt,fill=white] (0,0) rectangle (3,2.3);
+    \draw (0,1.85)--(3,1.85);
+    \foreach \x/\c in {0.15/PlotRed,0.33/orange,0.51/green!60!black}
+      \fill[\c] (\x,2.07) circle (0.06);
+    \draw[rounded corners=2pt,fill=gray!10] (0.7,1.95) rectangle (2.85,2.2);
+    \node[font=\tiny\ttfamily,anchor=west] at (0.72,2.07) {#2};
+    \fill[gray!45] (0.2,1.45) rectangle (1.6,1.62);
+    \fill[gray!20] (0.2,1.15) rectangle (2.8,1.25);
+    #3
+  \end{scope}}
+\newcommand{\blink}[2]{% y, link text
+  \node[font=\scriptsize,anchor=west,inner sep=0pt] at (0.2,#1)
+    {\textcolor{PlotBlue}{\underline{#2}}};}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth]
+  \browser{(0,0)}{site.com}{\blink{0.8}{News}\blink{0.4}{Contacts}}
+  \browser{(3.4,0)}{site.com/news}{\blink{0.8}{Home}
+    \fill[gray!20] (0.2,0.35) rectangle (2.4,0.45);}
+  \browser{(6.8,0)}{site.com/info}{\fill[gray!20] (0.2,0.75) rectangle (2.6,0.85);
+    \fill[gray!20] (0.2,0.45) rectangle (2.2,0.55);
+    \node[font=\scriptsize,anchor=west,inner sep=0pt] at (0.2,0.2) {no links};}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth]
+  \node[gnode] (H) at (0,0) {H};
+  \node[gnode] (N) at (1.8,0.6) {N};
+  \node[gnode] (C) at (1.8,-0.6) {C};
+  \draw[->,PlotBlue,thick] (H) to[bend left=15] (N);
+  \draw[->,PlotBlue,thick] (N) to[bend left=15] (H);
+  \draw[->,PlotBlue,thick] (H)--(C);
+\end{tikzpicture}
+\end{center}
+Each underlined link becomes an arc, from the page that contains it to
+the page it points to: $(H,N)$, $(H,C)$ and $(N,H)$. The contacts page
+has no links, so no arc leaves $C$.
+
+The score of a page $P$ for a query $q$ mixes the two parts, with a
+weight $\lambda\in[0,1]$:
+\newcommand{\colul}[2]{% colour, text: underline in that colour
+  \setbox0\hbox{#2}\leavevmode
+  \rlap{\color{#1}\rule[-2.6pt]{\wd0}{0.9pt}}\box0\relax}
+\newcommand{\impul}[1]{\ifmmode\text{\colul{PlotRed}{$#1$}}\else\colul{PlotRed}{#1}\fi}
+\newcommand{\relul}[1]{\ifmmode\text{\colul{green!55!black}{$#1$}}\else\colul{green!55!black}{#1}\fi}
+\[
+  \mathrm{score}(q,P)=\lambda\,\impul{\mathrm{importance}(P)}
+    +(1-\lambda)\,\relul{\mathrm{relevance}(q,P)}.
+\]
+The \relul{relevance} is the one we already know: the
+\hyperref[def:cosine-similarity]{cosine similarity} between the
+\hyperref[def:tf-idf]{TF-IDF} vectors of $q$ and $P$. The
+\impul{importance} is what PageRank computes, and it is the subject of the rest of this
+section. It does not depend on the query, so it can be computed once
+for all. How do we measure it?
+
+\subsection{From in-degree to the random surfer}
+
+The first idea is the \hyperref[def:in-out-centrality]{in-degree}: a
+page is important if many pages link to it. But anybody can create
+pages. To push a page $t$ up, it is enough to create many empty pages
+that all link to $t$:
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=0.8cm,>=stealth]
+  \node[gnode,fill=PlotRed!20,draw=PlotRed,very thick] (t) at (0,0) {$t$};
+  \foreach \i/\a in {1/90,2/150,3/210,4/270,5/330,6/30}
+    \node[gnode,fill=white,draw=gray] (s\i) at (\a:1.6) {};
+  \foreach \i in {1,...,6} \draw[->,gray] (s\i)--(t);
+\end{tikzpicture}
+\end{center}
+This is \emph{link spamming}: $t$ has in-degree $6$, but the pages that
+point to it are worthless. So a link should count as much as the page
+it comes from:
+\[
+  \mathrm{score}(j)\approx\sum_{(i,j)\in E}\mathrm{score}(i).
+\]
+The score is defined through itself: to know how important a page is,
+we need to know how important the pages that link to it are; but to
+know that, we need to look at the pages that link to them, and so on.
+It is a circle: where do we start? To break it, PageRank imagines
+a \emph{random surfer}: they start from a random page and, at each step,
+follow one of its outgoing links, chosen uniformly at random. This is how the circle breaks by itself: we do not need to know in
+advance which pages are important, we only watch where the surfer
+spends most of the time. The more time the surfer spends on a page, the
+more important the page is: this is its PageRank.
+The empty spam pages have no incoming links, so the surfer almost never
+visits them, and their links weigh almost nothing.
+
+The walk has two problems. Let us see them on our web graph:
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \webgraph{}{fill=PlotRed!20,draw=PlotRed,very thick}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  \textbf{Sinks.} Node $4$, in red, has no outgoing link: the surfer
+  who gets there is stuck.\\[3pt]
+  \textbf{Unreachable nodes.} No link enters node $1$: after the
+  start, the surfer never comes back to it.
+\end{minipage}
+\par\medskip
+
+The fix is \emph{teleportation}: at each step, with probability
+$\alpha$ the surfer jumps to a page chosen uniformly in $V$, and with
+probability $1-\alpha$ follows a random link. From a sink, the surfer
+always jumps.
+
+\subsection{Markov chains}
+
+The random surfer moves from page to page with given probabilities, and
+the next page depends only on the current one. This is a Markov chain.
+
+\begin{frameddefn}{Markov chain}\label{def:markov-chain}
+A (discrete-time) \emph{Markov chain} on the states $\{s_1,\dots,s_n\}$
+moves, at each step, from the current state $s_i$ to the state $s_j$
+with probability $P_{i,j}$, whatever happened before. The matrix
+$P\in[0,1]^{n\times n}$ is the \emph{transition matrix}, and each of
+its rows sums to $1$.
+\end{frameddefn}
+
+The property ``whatever happened before'' is why a Markov chain is
+called \emph{memoryless}. We draw a chain as a directed graph with the
+probabilities on the arcs:
+
+\newcommand{\mchain}[1]{% labels state/value
+  \begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+    p/.style={font=\scriptsize,fill=white,inner sep=1pt},
+    v/.style={font=\scriptsize,text=PlotBlue,inner sep=1pt}]
+    \node[gnode] (1) at (0,2.2) {$s_1$};
+    \node[gnode] (2) at (2.6,2.2) {$s_2$};
+    \node[gnode] (3) at (2.6,0) {$s_3$};
+    \node[gnode] (4) at (0,0) {$s_4$};
+    \draw[->] (1) to[bend left=12] node[p] {$0.2$} (2);
+    \draw[->] (1) to node[p] {$0.8$} (4);
+    \draw[->] (2) to node[p] {$0.6$} (3);
+    \draw[->] (3) to node[p,pos=0.35] {$0.5$} (1);
+    \draw[->] (3) to[bend left=12] node[p] {$0.4$} (4);
+    \draw[->] (4) to node[p,pos=0.35] {$0.7$} (2);
+    \draw[->] (4) to[bend left=12] node[p] {$0.1$} (3);
+    \draw[->] (2) to[out=30,in=60,looseness=6] node[p] {$0.4$} (2);
+    \draw[->] (3) to[out=-30,in=-60,looseness=6] node[p] {$0.1$} (3);
+    \draw[->] (4) to[out=210,in=240,looseness=6] node[p] {$0.2$} (4);
+    \if\relax\detokenize{#1}\relax\else
+      \foreach \x/\l in {#1} {
+        \ifcase\x\or\def\dd{west/east}\or\def\dd{north west/south east}\or
+          \def\dd{east/west}\or\def\dd{north west/south east}\fi
+        \foreach \da/\db in \dd
+          \node[v,anchor=\db] at (\x.\da) {$\l$};}\fi
+  \end{tikzpicture}}
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.45\textwidth}\centering
+  \mchain{}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\textwidth}\small
+  \[
+    P=\begin{pmatrix}
+      0 & 0.2 & 0 & 0.8\\
+      0 & 0.4 & 0.6 & 0\\
+      0.5 & 0 & 0.1 & 0.4\\
+      0 & 0.7 & 0.1 & 0.2
+    \end{pmatrix}
+  \]
+\end{minipage}
+\par\medskip
+\noindent The entry $P_{i,j}$, in row $i$ and column $j$, is the
+probability of going \emph{from} $s_i$ \emph{to} $s_j$ in one step. So
+row $i$ tells us where we can go from $s_i$. Take row $2$: from
+$s_2$ we never go to $s_1$ or $s_4$ ($P_{2,1}=P_{2,4}=0$), we stay in
+$s_2$ with probability $P_{2,2}=0.4$ (the loop in the drawing), and we
+go to $s_3$ with probability $P_{2,3}=0.6$. From $s_2$ we must go
+somewhere, so the row sums to $0+0.4+0.6+0=1$.
+
+
+\subsection{The PageRank matrix}
+
+What is the transition matrix of the random surfer? For every pair of
+pages, we need the probability of going from page $i$ to page $j$. We
+build it in two steps: first only the clicks, then teleportation.
+
+Without teleportation ($\alpha=0$), the surfer on page $i$ chooses one
+of its links at random, all with the same probability. If the page has
+$d^{\mathrm{out}}_i$ outgoing links, each of them has probability
+$1/d^{\mathrm{out}}_i$. A sink has no link to choose, and we cannot
+divide by $d^{\mathrm{out}}_i=0$: from a sink the surfer jumps to any
+page, each with probability $1/|V|$. A walk that at each step moves to
+a neighbour chosen at random is called a \emph{random walk} (RW), so we
+call its matrix $P^{\mathrm{RW}}$:
+\[
+  P^{\mathrm{RW}}_{i,j}=
+  \begin{cases}
+    1/d^{\mathrm{out}}_i & \text{if there is a link from } i \text{ to } j,\\
+    0 & \text{if there is no link from } i \text{ to } j,\\
+    1/|V| & \text{if } i \text{ is a sink.}
+  \end{cases}
+\]
+The first two cases can be written at once as
+$A_{i,j}/d^{\mathrm{out}}_i$, with $A$ the
+\hyperref[def:adjacency-matrix]{adjacency matrix}, since $A_{i,j}$ is
+$1$ when the link is there and $0$ when it is not. For our web graph:
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \webgraph{1/2,2/3,3/2,4/0,5/2}{}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  The blue numbers are the out-degrees.
+  \[
+    P^{\mathrm{RW}}=\begin{pmatrix}
+      0 & \frac12 & \frac12 & 0 & 0\\[2pt]
+      0 & 0 & \frac13 & \frac13 & \frac13\\[2pt]
+      0 & \frac12 & 0 & \frac12 & 0\\[2pt]
+      \frac15 & \frac15 & \frac15 & \frac15 & \frac15\\[2pt]
+      0 & 0 & \frac12 & \frac12 & 0
+    \end{pmatrix}
+  \]
+\end{minipage}
+\par\medskip
+
+With teleportation, the surfer jumps to any page with probability
+$\alpha$, that is, to each page with probability $\alpha/|V|$:
+\[
+  P=\frac{\alpha}{|V|}J+(1-\alpha)P^{\mathrm{RW}},
+  \qquad\text{that is}\qquad
+  P_{i,j}=\frac{\alpha}{|V|}+(1-\alpha)P^{\mathrm{RW}}_{i,j},
+\]
+where $J$ is the matrix of all ones.
+
+\subsection{How the probabilities evolve}
+
+Where is the surfer after $t$ steps? We cannot know for sure, but we
+can follow the probabilities. Let
+$\vec q^{(t)}=(q^{(t)}_1,\dots,q^{(t)}_n)$ be the row vector with the
+probability of being in each state at step $t$. To be in $s_j$ at step
+$t+1$, we must be in some $s_i$ at step $t$ and then move to $s_j$:
+\[
+  q^{(t+1)}_j=\sum_{i=1}^n q^{(t)}_i P_{i,j},
+  \qquad\text{that is}\qquad
+  \vec q^{(t+1)}=\vec q^{(t)}P .
+\]
+Applying it again and again, $\vec q^{(t)}=\vec q^{(0)}P^t$.
+
+Let us take the four-state chain again, starting from $s_2$. The blue
+numbers are the probabilities $\vec q^{(t)}$:
+
+\newcommand{\mcstep}[2]{%
+  \par\noindent
+  \begin{minipage}[c]{0.45\textwidth}\centering\mchain{#1}\end{minipage}\hfill
+  \begin{minipage}[c]{0.5\textwidth}\small #2\end{minipage}
+  \par\medskip}
+\medskip
+\mcstep{1/0,2/1,3/0,4/0}
+  {\textbf{$t=0$.} $\vec q^{(0)}=(0,1,0,0)$: we are surely in $s_2$.}
+\mcstep{1/0,2/0.4,3/0.6,4/0}
+  {\textbf{$t=1$.} From $s_2$ we stay with $0.4$ and go to $s_3$ with
+   $0.6$: $\vec q^{(1)}=(0,\,0.4,\,0.6,\,0)$.}
+\mcstep{1/0.3,2/0.16,3/0.3,4/0.24}
+  {\textbf{$t=2$.} Each state passes on its probability along its
+   arcs:\\
+   $q_1=0.6\cdot0.5=0.3$,\\
+   $q_2=0.4\cdot0.4=0.16$,\\
+   $q_3=0.4\cdot0.6+0.6\cdot0.1=0.3$,\\
+   $q_4=0.6\cdot0.4=0.24$.}
+
+\subsection{The stationary distribution}
+
+If we keep going, does $\vec q^{(t)}$ settle down? When it stops
+changing, one more step leaves it as it is.
+
+\begin{frameddefn}{Stationary distribution}\label{def:stationary}
+A probability vector $\vec\pi$ (non-negative entries summing to $1$) is
+a \emph{stationary distribution} of a Markov chain with transition
+matrix $P$ if $\vec\pi P=\vec\pi$.
+\end{frameddefn}
+
+Does it exist, and is it unique? Two conditions guarantee it.
+
+\begin{frameddefn}{Irreducible chain}\label{def:irreducible}
+A Markov chain is \emph{irreducible} if from every state we can reach
+every other state, following arcs with positive probability.
+\end{frameddefn}
+
+\begin{frameddefn}{Aperiodic chain}\label{def:aperiodic}
+A Markov chain is \emph{aperiodic} if no state can be revisited only on
+a fixed repeating schedule, that is, only after a number of steps that
+is always a multiple of some $k\ge2$.
+\end{frameddefn}
+
+\begin{framedthm}{Convergence to the stationary distribution}
+\label{thm:stationary}
+An irreducible and aperiodic Markov chain has a unique stationary
+distribution $\vec\pi$, and $\vec q^{(t)}\to\vec\pi$ for every starting
+vector $\vec q^{(0)}$.
+\end{framedthm}
+
+This is where teleportation pays off. With $\alpha>0$ every entry of
+$P$ is at least $\alpha/|V|>0$: every page reaches every page in one
+step, so the chain is irreducible, and every page can stay where it is,
+so it is aperiodic. The \emph{PageRank} of page $i$ is $\pi_i$, and it
+does not depend on where the surfer starts.
+
+\subsection{The PageRank equation}
+
+What does $\vec\pi P=\vec\pi$ say for a single page $i$? Suppose that
+the web graph has no sinks, so that $P^{\mathrm{RW}}_{j,i}=1/d^{\mathrm{out}}_j$
+when $(j,i)\in E$ and $0$ otherwise.
+
+\begin{framedprop}{PageRank equation}\label{prop:pagerank}
+In a web graph without sinks, the PageRank of page $i$ is
+\[
+  \pi_i=\frac{\alpha}{|V|}+(1-\alpha)\sum_{(j,i)\in E}
+    \frac{\pi_j}{d^{\mathrm{out}}_j}.
+\]
+\end{framedprop}
+
+\begin{proof}
+\begin{align*}
+  \pi_i
+    &=\sum_{j=1}^{n}\pi_jP_{j,i}
+      &&\text{since } \vec\pi=\vec\pi P,\\
+    &=\sum_{j=1}^{n}\pi_j\Bigl(\frac{\alpha}{|V|}
+        +(1-\alpha)P^{\mathrm{RW}}_{j,i}\Bigr)
+      &&\text{by the definition of } P,\\
+    &=\frac{\alpha}{|V|}\sum_{j=1}^{n}\pi_j
+        +(1-\alpha)\sum_{j=1}^{n}\pi_jP^{\mathrm{RW}}_{j,i}
+      &&\text{splitting the sum},\\
+    &=\frac{\alpha}{|V|}
+        +(1-\alpha)\sum_{j=1}^{n}\pi_jP^{\mathrm{RW}}_{j,i}
+      &&\text{since } \textstyle\sum_j\pi_j=1,\\
+    &=\frac{\alpha}{|V|}
+        +(1-\alpha)\sum_{(j,i)\in E}\frac{\pi_j}{d^{\mathrm{out}}_j}
+      &&\text{only the pages linking to } i \text{ remain}. \qedhere
+\end{align*}
+\end{proof}
+
+This is the idea we started from, made precise: each page $j$ splits
+its own score equally among its $d^{\mathrm{out}}_j$ links, and every
+page gets at least $\alpha/|V|$ from teleportation.
+
+How do we compute $\vec\pi$? We start from any $\vec q^{(0)}$, for
+example the uniform one, and multiply by $P$ until $\vec q^{(t)}$ stops
+changing. On our web graph, with $\alpha=0.15$:
+
+\begin{center}
+\small
+\begin{tabular}{c|ccccc}
+$t$ & page $1$ & page $2$ & page $3$ & page $4$ & page $5$\\
+\hline
+$0$ & $0.2$ & $0.2$ & $0.2$ & $0.2$ & $0.2$\\
+$1$ & $0.064$ & $0.234$ & $0.291$ & $0.291$ & $0.121$\\
+$2$ & $0.079$ & $0.230$ & $0.224$ & $0.321$ & $0.146$\\
+$3$ & $0.084$ & $0.214$ & $0.245$ & $0.307$ & $0.150$\\
+$\vdots$ & & & & &\\
+$20$ & $0.083$ & $0.221$ & $0.242$ & $0.310$ & $0.145$
+\end{tabular}
+\end{center}
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \webgraph{1/0.08,2/0.22,3/0.24,4/0.31,5/0.15}{}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  Page $4$ ranks first: three pages link to it, and from there the
+  surfer can only jump. Page $1$ ranks last: nobody links to it, so it
+  gets only what teleportation and the sink $4$ hand out.
+\end{minipage}
+\par\medskip
+
+How do we choose $\alpha$? A larger $\alpha$ makes the iteration
+converge faster, but the scores move towards the uniform $1/|V|$: with
+$\alpha=1$ the links do not matter at all.
+
 \end{document}

@@ -403,7 +403,13 @@
 
 - [x] The cut property and its proof.
 - [x] Prim's algorithm with a min-heap and Kruskal's algorithm with union-find, and their running times.
-- [x] Node centrality: degree, closeness, harmonic closeness and betweenness.
+- [x] Node centrality: degree, closeness, harmonic closeness and betweenness, and in- and out-degree centrality in a directed graph.
+
+**1 December**
+
+- [x] PageRank: link spamming, the random surfer, sinks and teleportation.
+- [x] Markov chains, the transition matrix and how the probabilities evolve.
+- [x] The stationary distribution, irreducible and aperiodic chains, and the PageRank equation.
 
 </details>
 
