@@ -11647,7 +11647,7 @@ The walk has two problems. Let us see them on our web graph:
 \begin{minipage}[c]{0.56\textwidth}\small
   \textbf{1.\ Sinks.} Node $4$, in red, has no outgoing link: the surfer
   who gets there is stuck.\\[3pt]
-  \textbf{2.\ Unreachable nodes.} No link enters node $1$: after the
+  \phantomsection\label{pr:unreachable-nodes}\textbf{2.\ Unreachable nodes.} No link enters node $1$: after the
   start, the surfer never comes back to it.
 \end{minipage}
 \par\medskip
@@ -11771,8 +11771,9 @@ $1$ when the link is there and $0$ when it is not. For our web graph:
 \end{minipage}
 \par\medskip
 
-\textbf{2.}\ With teleportation, the surfer jumps to any page with probability
-$\alpha$, that is, to each page with probability $\alpha/|V|$:
+\textbf{2.}\ With teleportation we solve the problem of
+\hyperref[pr:unreachable-nodes]{unreachable nodes}: the surfer jumps to any
+page with probability $\alpha$, that is, to each page with probability $\alpha/|V|$:
 \[
   P=\frac{\alpha}{|V|}J+(1-\alpha)P^{\mathrm{RW}},
   \qquad\text{that is}\qquad
