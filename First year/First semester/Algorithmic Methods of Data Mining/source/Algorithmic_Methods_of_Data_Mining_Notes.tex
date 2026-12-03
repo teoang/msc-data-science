@@ -11871,6 +11871,62 @@ a \emph{stationary distribution} of a Markov chain with transition
 matrix $P$ if $\vec\pi P=\vec\pi$.
 \end{frameddefn}
 
+\begin{framedexample}{Sun and rain}\label{ex:sun-rain}
+Each day is either sunny ($S$) or rainy ($R$), and tomorrow depends
+only on today. After a sunny day it is sunny again with probability
+$0.9$; after a rainy day it is sunny with probability $0.5$.
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.45\textwidth}\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+    p/.style={font=\scriptsize,fill=white,inner sep=1pt},
+    v/.style={font=\scriptsize,text=PlotBlue,inner sep=1pt}]
+    \node[gnode] (S) at (0,0) {$S$};
+    \node[gnode] (R) at (2.8,0) {$R$};
+    \draw[->] (S) to[bend left=20] node[p] {$0.1$} (R);
+    \draw[->] (R) to[bend left=20] node[p] {$0.5$} (S);
+    \draw[->] (S) to[out=150,in=210,looseness=6] node[p] {$0.9$} (S);
+    \draw[->] (R) to[out=30,in=-30,looseness=6] node[p] {$0.5$} (R);
+    \node[v,anchor=south] at (S.north) {$\frac56$};
+    \node[v,anchor=south] at (R.north) {$\frac16$};
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\textwidth}
+  \[
+    P=\begin{pmatrix} 0.9 & 0.1\\ 0.5 & 0.5 \end{pmatrix}
+  \]
+\end{minipage}
+\par\medskip
+
+Take $\vec\pi=\bigl(\frac56,\frac16\bigr)$, the blue numbers. Is it
+stationary? One step gives
+\[
+  \vec\pi P
+  =\Bigl(\tfrac56\cdot0.9+\tfrac16\cdot0.5,\;
+         \tfrac56\cdot0.1+\tfrac16\cdot0.5\Bigr)
+  =\Bigl(\tfrac34+\tfrac1{12},\;\tfrac1{12}+\tfrac1{12}\Bigr)
+  =\Bigl(\tfrac56,\tfrac16\Bigr)=\vec\pi.
+\]
+Why does it work? The probability keeps moving, but between the two
+states it moves equally in both directions: from $S$ to $R$ go
+$\frac56\cdot0.1=\frac1{12}$, and from $R$ to $S$ go
+$\frac16\cdot0.5=\frac1{12}$. Each state gains as much as it loses, so
+its probability stays the same.
+
+Does $\vec q^{(t)}$ get there? Start from a sunny day,
+$\vec q^{(0)}=(1,0)$, and apply $\vec q^{(t+1)}=\vec q^{(t)}P$:
+\[
+  \begin{array}{c|ccccccc}
+    t & 0 & 1 & 2 & 3 & 4 & \cdots & \infty\\\hline
+    q^{(t)}_S & 1 & 0.9 & 0.86 & 0.844 & 0.838 & \cdots & \frac56\approx0.833\\
+    q^{(t)}_R & 0 & 0.1 & 0.14 & 0.156 & 0.162 & \cdots & \frac16\approx0.167
+  \end{array}
+\]
+After a few steps $\vec q^{(t)}$ is already close to $\vec\pi$, and
+from then on it barely moves.
+\end{framedexample}
+
 Does it exist, and is it unique? Two conditions guarantee it.
 
 \begin{frameddefn}{Irreducible chain}\label{def:irreducible}
@@ -11878,11 +11934,84 @@ A Markov chain is \emph{irreducible} if from every state we can reach
 every other state, following arcs with positive probability.
 \end{frameddefn}
 
+\begin{framedexample}{Two separate groups}\label{ex:two-groups}
+The \hyperref[ex:sun-rain]{sun and rain} chain is irreducible: from
+$S$ we reach $R$, and from $R$ we reach $S$. Now take four states in
+two groups, with no arc from one group to the other:
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.5\textwidth}\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+    p/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+    \foreach \a/\b/\x in {A/B/0,C/D/3.4} {
+      \node[gnode] (\a) at (\x,0) {$\a$};
+      \node[gnode] (\b) at (\x+1.6,0) {$\b$};
+      \draw[->] (\a) to[bend left=25] node[p] {$0.5$} (\b);
+      \draw[->] (\b) to[bend left=25] node[p] {$0.5$} (\a);
+      \draw[->] (\a) to[out=60,in=120,looseness=6] node[p] {$0.5$} (\a);
+      \draw[->] (\b) to[out=60,in=120,looseness=6] node[p] {$0.5$} (\b);}
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.46\textwidth}\small
+  From $A$ we never reach $C$: the chain is \emph{not} irreducible.
+\end{minipage}
+\par\medskip
+
+What goes wrong? A surfer who starts in $\{A,B\}$ stays there for ever,
+and so does one who starts in $\{C,D\}$. Both
+\[
+  \vec\pi=\bigl(\tfrac12,\tfrac12,0,0\bigr)
+  \qquad\text{and}\qquad
+  \vec\pi'=\bigl(0,0,\tfrac12,\tfrac12\bigr)
+\]
+are stationary, so the stationary distribution is not unique: the
+result depends on where we start.
+\end{framedexample}
+
 \begin{frameddefn}{Aperiodic chain}\label{def:aperiodic}
 A Markov chain is \emph{aperiodic} if no state can be revisited only on
 a fixed repeating schedule, that is, only after a number of steps that
 is always a multiple of some $k\ge2$.
 \end{frameddefn}
+
+\begin{framedexample}{A chain that oscillates}\label{ex:oscillating}
+Take two states that always swap:
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.4\textwidth}\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+    p/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+    \node[gnode] (A) at (0,0) {$A$};
+    \node[gnode] (B) at (2.2,0) {$B$};
+    \draw[->] (A) to[bend left=25] node[p] {$1$} (B);
+    \draw[->] (B) to[bend left=25] node[p] {$1$} (A);
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\small
+  \[
+    P=\begin{pmatrix} 0 & 1\\ 1 & 0 \end{pmatrix}
+  \]
+\end{minipage}
+\par\medskip
+
+Starting from $A$, we are back in $A$ only after $2,4,6,\dots$ steps,
+always a multiple of $k=2$: the chain is \emph{not} aperiodic. The
+probabilities never settle down:
+\[
+  \vec q^{(0)}=(1,0),\quad
+  \vec q^{(1)}=(0,1),\quad
+  \vec q^{(2)}=(1,0),\quad
+  \vec q^{(3)}=(0,1),\quad\dots
+\]
+Yet $\vec\pi=\bigl(\frac12,\frac12\bigr)$ is stationary, since
+$\vec\pi P=\vec\pi$: it exists, but $\vec q^{(t)}$ does not get there.
+
+The \hyperref[ex:sun-rain]{sun and rain} chain, instead, is aperiodic:
+thanks to the arc from $S$ to itself we can be back in $S$ after $1$
+step, and $1$ is not a multiple of any $k\ge2$.
+\end{framedexample}
 
 \begin{framedthm}{Convergence to the stationary distribution}
 \label{thm:stationary}
