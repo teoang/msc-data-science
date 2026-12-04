@@ -415,7 +415,7 @@
 
 - [x] The minimum cut: the size of a cut, the exponential number of cuts, and the bound by the minimum degree.
 - [x] The contraction algorithm and its probability of success, at least 2/(n(n−1)).
-- [x] Karger's algorithm: repeating the contraction n(n−1) ln n times fails with probability at most 1/n².
+- [x] Karger's algorithm: repeating the contraction n(n−1) ln n times fails with probability at most 1/n², at a cost of O(n⁴ log n).
 
 </details>
 
