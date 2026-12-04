@@ -12192,7 +12192,7 @@ the orange line is the cut, and the green edges are the ones it crosses.
 In the graph above, is there a cut of size $1$? No: every edge lies on a cycle, so after
 deleting a single edge the graph stays connected. The minimum size is
 $2$. It is reached by $S=\{5\}$, but also by $S=\{3\}$: the minimum cut
-is not unique.
+is not necessarily unique.
 
 How do we find it? We could try every set $S$. A graph with $n$ nodes
 has
@@ -12204,6 +12204,21 @@ $S$. Each cut is counted twice, as $S$ and as $V\setminus S$, and the
 empty set and $V$ give no cut, so there are $2^{n-1}-1$ cuts:
 exponentially many.
 
+\begin{framedexample}{The cuts of three nodes}\label{ex:three-node-cuts}
+Take $V=\{1,2,3\}$. Its $2^3=8$ subsets are
+\[
+  \varnothing,\ \{1\},\ \{2\},\ \{3\},\ \{1,2\},\ \{1,3\},\ \{2,3\},\
+  \{1,2,3\}.
+\]
+Pairing each $S$ with $V\setminus S$ gives four pairs, and the pair
+$(\varnothing,\{1,2,3\})$ is not a cut. The $2^{2}-1=3$ cuts left are
+\[
+  \{1\}\,|\,\{2,3\},\qquad
+  \{2\}\,|\,\{1,3\},\qquad
+  \{3\}\,|\,\{1,2\}.
+\]
+\end{framedexample}
+
 One observation will be useful later. Take any node $v$ and the cut
 with $S=\{v\}$. The edges that cross it are exactly the edges at $v$,
 so its size is the \hyperref[def:degree]{degree} of $v$. The minimum
@@ -12212,6 +12227,49 @@ cut can only be smaller:
   \text{size of a minimum cut}\le\deg(v)\qquad\text{for every }v\in V.
 \]
 In our graph, $\deg(3)=\deg(5)=2$, and indeed the minimum is $2$.
+
+So why not simply take the node of smallest degree $v$ and return
+$S=\{v\}$? Because the bound can be strict: the weakest point of a
+graph may be the link between two groups of nodes, not a single node.
+
+\newcommand{\twotri}[3]{% green crossing edges, nodes of S, cut line
+  \begin{tikzpicture}[ct]
+    \node[ctn] (a) at (0,1.2) {$a$};
+    \node[ctn] (b) at (0,0) {$b$};
+    \node[ctn] (c) at (1.0,0.6) {$c$};
+    \node[ctn] (d) at (2.2,0.6) {$d$};
+    \node[ctn] (e) at (3.2,1.2) {$e$};
+    \node[ctn] (f) at (3.2,0) {$f$};
+    \foreach \x/\y in {a/b,a/c,b/c,c/d,d/e,d/f,e/f} \draw (\x)--(\y);
+    \foreach \x/\y in {#1} \draw[ctx] (\x)--(\y);
+    \foreach \v in {#2} \node[ctn,fill=PlotBlue!30] at (\v) {$\v$};
+    \draw[orange,very thick,densely dashed]
+      plot[smooth,tension=0.7] coordinates {#3};
+  \end{tikzpicture}}
+
+\begin{framedexample}{Two triangles joined by one edge}\label{ex:two-triangles}
+Take two triangles, $\{a,b,c\}$ and $\{d,e,f\}$, joined by the single
+edge $c$--$d$. The nodes $a,b,e,f$ have degree $2$, and $c,d$ have
+degree $3$.
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.48\textwidth}\centering
+  \twotri{a/b,a/c}{a}{(-0.5,0.55) (0.45,0.75) (0.75,1.7)}\\[4pt]
+  \small Smallest degree: $S=\{a\}$,\\ size $\deg(a)=2$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering
+  \twotri{c/d}{a,b,c}{(1.6,1.6) (1.6,0.6) (1.6,-0.4)}\\[4pt]
+  \small Between the triangles: $S=\{a,b,c\}$,\\ size $1$.
+\end{minipage}
+\par\medskip
+
+Every node is well connected on its own, with at least two edges, but
+the two triangles hang together by a single edge. Looking at one node
+at a time we never see it. The gap can also be large: with two complete
+graphs of $100$ nodes joined by one edge, the smallest degree is $99$,
+while the minimum cut is $1$.
+\end{framedexample}
 
 \section{The contraction algorithm}
 
