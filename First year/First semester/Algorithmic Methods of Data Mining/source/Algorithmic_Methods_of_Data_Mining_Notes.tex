@@ -3,6 +3,7 @@
 \usepackage{needspace}
 \usepackage{multicol}
 \usepackage{pgfplots}
+\usepackage{cancel}
 \usetikzlibrary{decorations.pathreplacing,shapes.geometric}
 \pgfplotsset{compat=1.18}
 \hypersetup{linktoc=all}
@@ -12126,6 +12127,7 @@ cross it:
 \]
 \end{frameddefn}
 
+\newcommand{\cancelc}[2]{{\renewcommand\CancelColor{\color{#1}\linethickness{1pt}}\cancel{#2}}}% colour, struck-through term
 \newcommand{\ctstep}[2]{% picture, text
   \par\noindent
   \begin{minipage}[c]{0.4\textwidth}\centering #1\end{minipage}\hfill
@@ -12263,12 +12265,6 @@ degree $3$.
   \small Between the triangles: $S=\{a,b,c\}$,\\ size $1$.
 \end{minipage}
 \par\medskip
-
-Every node is well connected on its own, with at least two edges, but
-the two triangles hang together by a single edge. Looking at one node
-at a time we never see it. The gap can also be large: with two complete
-graphs of $100$ nodes joined by one edge, the smallest degree is $99$,
-while the minimum cut is $1$.
 \end{framedexample}
 
 \section{The contraction algorithm}
@@ -12283,6 +12279,41 @@ joins the new node to it, keeping the
 \hyperref[sec:graph-variants]{parallel edges}; the edges between $u$
 and $v$ disappear, since they would become self-loops.
 \end{frameddefn}
+
+\begin{framedexample}{One contraction}\label{ex:one-contraction}
+We contract the red edge $\{u,v\}$:
+
+\medskip
+\noindent
+\begin{minipage}[c]{0.42\textwidth}\centering
+  \begin{tikzpicture}[ct]
+    \node[ctn] (u) at (0,1.4) {$u$};
+    \node[ctn] (v) at (1.6,1.4) {$v$};
+    \node[ctn] (w) at (0.8,0) {$w$};
+    \node[ctn] (x) at (2.9,1.4) {$x$};
+    \draw[ctc] (u)--(v);
+    \draw (u)--(w); \draw (v)--(w); \draw (v)--(x);
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.12\textwidth}\centering
+  $\Longrightarrow$
+\end{minipage}\hfill
+\begin{minipage}[c]{0.42\textwidth}\centering
+  \begin{tikzpicture}[ct]
+    \node[ctn] (uv) at (0.8,1.4) {$u,v$};
+    \node[ctn] (w) at (0.8,0) {$w$};
+    \node[ctn] (x) at (2.3,1.4) {$x$};
+    \draw (uv) to[bend left=18] (w);
+    \draw (uv) to[bend right=18] (w);
+    \draw (uv)--(x);
+  \end{tikzpicture}
+\end{minipage}
+\par\medskip
+
+The nodes $u$ and $v$ become the single node $u,v$. The edges $u$--$w$ and $v$--$w$ both join
+the new node to $w$, so they become two parallel edges. The edge $v$--$x$
+now joins $u,v$ to $x$. The red edge between $u$ and $v$ disappears.
+\end{framedexample}
 
 Each contraction removes one node. A merged node stands for a group of
 original nodes, and an edge between two merged nodes is an original
@@ -12374,6 +12405,11 @@ the minimum cut $(\{1,2,3,4\},\{5\})$, so that cut could no longer
 come out. In Step 3 we contracted $3$--$4$, which crosses the other
 minimum cut, $(\{1,2,4,5\},\{3\})$.
 
+Even though the algorithm can fail, we still want to use it to solve
+our problem. How? First we measure how likely a single run is to
+return a minimum cut; then we repeat it enough times to make a failure
+very unlikely.
+
 \section{How often does the contraction succeed?}
 
 The failed run suggests the condition for success. Fix one minimum cut
@@ -12462,9 +12498,25 @@ with probability at least
     &=\frac{2\cdot1}{n(n-1)}
       &&\text{each numerator cancels a denominator}
 \end{align*}
-In the last step, each numerator equals the denominator two factors
-later, so only the denominators $n$ and $n-1$ of the first two
-factors and the numerators $2$ and $1$ of the last two survive.
+Why does the last step hold? Let us write a few more factors. Each
+numerator equals the denominator two factors later, so the two cancel;
+equal terms are struck through in the same colour:
+\[
+  \frac{\cancelc{PlotRed}{n-2}}{n}\cdot
+  \frac{\cancelc{PlotBlue}{n-3}}{n-1}\cdot
+  \frac{n-4}{\cancelc{PlotRed}{n-2}}\cdot
+  \frac{n-5}{\cancelc{PlotBlue}{n-3}}
+  \cdots
+  \frac{\cancelc{green!55!black}{4}}{6}\cdot
+  \frac{\cancelc{orange}{3}}{5}\cdot
+  \frac{2}{\cancelc{green!55!black}{4}}\cdot
+  \frac{1}{\cancelc{orange}{3}}
+  =\frac{2\cdot1}{n(n-1)}.
+\]
+The numerators $n-4$ and $n-5$ and the denominators $6$ and $5$ cancel
+in the same way with factors hidden in the dots. Only the denominators
+$n$ and $n-1$ of the first two factors and the numerators $2$ and $1$
+of the last two have no partner, so they survive.
 \end{proof}
 
 \section{Karger's algorithm}
