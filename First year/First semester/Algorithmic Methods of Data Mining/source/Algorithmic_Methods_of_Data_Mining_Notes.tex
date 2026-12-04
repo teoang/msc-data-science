@@ -12098,4 +12098,359 @@ How do we choose $\alpha$? A larger $\alpha$ makes the iteration
 converge faster, but the scores move towards the uniform $1/|V|$: with
 $\alpha=1$ the links do not matter at all.
 
+\lecturestart{3 December}
+
+\section{The minimum cut}
+\label{sec:min-cut}
+
+Let us recall what a cut is, the same one we used for the
+\hyperref[prop:cut]{cut property}.
+
+\begin{frameddefn}{Cut}\label{def:cut-bipartition}
+A \emph{cut} of a graph $G=(V,E)$ is a bipartition $(S,\bar S)$ of its
+nodes, with $S\subseteq V$ and $\bar S=V\setminus S$, both non-empty.
+Since $S$ determines $\bar S$, we often call the cut simply $S$.
+\end{frameddefn}
+
+For the cut property we looked at the edges that
+\hyperref[def:crossing-edge]{cross} a cut. Now we count them: how many edges must we delete to break the graph
+into two pieces? If the graph is a network of roads or cables, this
+number says how robust the network is.
+
+\begin{frameddefn}{Size of a cut}\label{def:cut-size}
+The \emph{size} of a cut $(S,V\setminus S)$ is the number of edges that
+cross it:
+\[
+  \operatorname{size}(S,V\setminus S)
+  =\bigl|\{\{u,v\}\in E: u\in S,\ v\in V\setminus S\}\bigr|.
+\]
+\end{frameddefn}
+
+\newcommand{\ctstep}[2]{% picture, text
+  \par\noindent
+  \begin{minipage}[c]{0.4\textwidth}\centering #1\end{minipage}\hfill
+  \begin{minipage}[c]{0.56\textwidth}\small #2\end{minipage}
+  \par\medskip}
+\tikzset{
+  ct/.style={x=1cm,y=1cm},
+  ctx/.style={green!55!black,very thick},
+  ctc/.style={PlotRed,very thick},
+  ctn/.style={gnode,minimum size=6mm,inner sep=1pt,font=\scriptsize}}
+\newcommand{\ctfive}[4][]{% [cut line], green crossing edges, nodes of S, red edges
+  \begin{tikzpicture}[ct]
+    \node[ctn] (1) at (0,1.6) {$1$};
+    \node[ctn] (2) at (1.6,1.6) {$2$};
+    \node[ctn] (3) at (0,0) {$3$};
+    \node[ctn] (4) at (1.6,0) {$4$};
+    \node[ctn] (5) at (2.9,0.8) {$5$};
+    \foreach \a/\b in {1/2,1/3,1/4,2/4,2/5,3/4,4/5} \draw (\a)--(\b);
+    \if\relax\detokenize{#2}\relax\else
+      \foreach \a/\b in {#2} \draw[ctx] (\a)--(\b);\fi
+    \if\relax\detokenize{#4}\relax\else
+      \foreach \a/\b in {#4} \draw[ctc] (\a)--(\b);\fi
+    \if\relax\detokenize{#3}\relax\else
+      \foreach \v in {#3} \node[ctn,fill=PlotBlue!30] at (\v) {$\v$};\fi
+    \if\relax\detokenize{#1}\relax\else
+      \draw[orange,very thick,densely dashed]
+        plot[smooth,tension=0.7] coordinates {#1};\fi
+  \end{tikzpicture}}
+\newcommand{\ctmerged}[1]{% the graph after contracting {1,2}; red edge: 34 or 5
+  \begin{tikzpicture}[ct]
+    \node[ctn] (12) at (0.8,1.6) {$1,2$};
+    \node[ctn] (3) at (0,0) {$3$};
+    \node[ctn] (4) at (1.6,0) {$4$};
+    \node[ctn] (5) at (2.9,0.8) {$5$};
+    \draw (12)--(3);
+    \draw (12) to[bend left=12] (4);
+    \draw (12) to[bend right=12] (4);
+    \draw (4)--(5);
+    \ifnum#1=34 \draw[ctc] (3)--(4); \else \draw (3)--(4); \fi
+    \ifnum#1=5 \draw[ctc] (12)--(5); \else \draw (12)--(5); \fi
+  \end{tikzpicture}}
+
+For example, take a five-node graph and colour in blue the nodes of $S$;
+the orange line is the cut, and the green edges are the ones it crosses.
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.48\textwidth}\centering
+  \ctfive[(2.6,2.2) (2.05,1.0) (0.85,0.45) (0.75,-0.5)]
+    {1/4,2/4,2/5,3/4}{1,2,3}{}\\[4pt]
+  \small $S=\{1,2,3\}$: four edges cross,\\ so the cut has size $4$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering
+  \ctfive[(2.25,1.9) (2.15,0.8) (2.25,-0.3)]{2/5,4/5}{5}{}\\[4pt]
+  \small $S=\{5\}$: only two edges cross,\\ so the cut has size $2$.
+\end{minipage}
+\par\medskip
+
+\begin{framedproblem}{Minimum cut}\label{prob:min-cut}
+\textbf{Input:} an undirected graph $G=(V,E)$.\\
+\textbf{Output:} a cut $(S,V\setminus S)$ of minimum size.
+\end{framedproblem}
+
+In the graph above, is there a cut of size $1$? No: every edge lies on a cycle, so after
+deleting a single edge the graph stays connected. The minimum size is
+$2$. It is reached by $S=\{5\}$, but also by $S=\{3\}$: the minimum cut
+is not unique.
+
+How do we find it? We could try every set $S$. A graph with $n$ nodes
+has
+\[
+  \sum_{k=0}^{n}\binom nk=2^n
+\]
+subsets of nodes, one for each choice of the $k$ nodes that go into
+$S$. Each cut is counted twice, as $S$ and as $V\setminus S$, and the
+empty set and $V$ give no cut, so there are $2^{n-1}-1$ cuts:
+exponentially many.
+
+One observation will be useful later. Take any node $v$ and the cut
+with $S=\{v\}$. The edges that cross it are exactly the edges at $v$,
+so its size is the \hyperref[def:degree]{degree} of $v$. The minimum
+cut can only be smaller:
+\[
+  \text{size of a minimum cut}\le\deg(v)\qquad\text{for every }v\in V.
+\]
+In our graph, $\deg(3)=\deg(5)=2$, and indeed the minimum is $2$.
+
+\section{The contraction algorithm}
+
+Trying all the cuts is too slow. Instead, we build a single cut at
+random: we merge nodes, two at a time, until only two groups are left.
+
+\begin{frameddefn}{Contraction of an edge}\label{def:contraction}
+To \emph{contract} an edge $\{u,v\}$, we replace $u$ and $v$ with a
+single node. Every edge that joined $u$ or $v$ to another node now
+joins the new node to it, keeping the
+\hyperref[sec:graph-variants]{parallel edges}; the edges between $u$
+and $v$ disappear, since they would become self-loops.
+\end{frameddefn}
+
+Each contraction removes one node. A merged node stands for a group of
+original nodes, and an edge between two merged nodes is an original
+edge between the two groups.
+
+\Needspace{14\baselineskip}
+\begin{framedalgo}{Contraction}\label{alg:contraction}
+\begin{algorithmic}[1]
+  \Function{Contraction}{$G=(V,E)$}
+    \While{$G$ has more than $2$ nodes}
+      \State choose an edge $\{u,v\}$ of $G$ uniformly at random
+      \State contract $\{u,v\}$
+    \EndWhile
+    \State let $S$ and $V\setminus S$ be the groups of the two nodes left
+    \State \Return $(S,V\setminus S)$
+  \EndFunction
+\end{algorithmic}
+\end{framedalgo}
+
+Starting from $n$ nodes, the loop makes $n-2$ contractions. The edges
+left between the two final nodes are exactly the original edges between
+$S$ and $V\setminus S$, so their number is the size of the cut.
+
+Let us run it on our graph. The red edge is the one chosen at random.
+
+\medskip
+\ctstep{\ctfive{}{}{1/2}}
+  {\textbf{Step 1.} We choose $\{1,2\}$.}
+\ctstep{\ctmerged{34}}
+  {\textbf{Step 2.} Nodes $1$ and $2$ become one node. The edges $1$--$4$
+   and $2$--$4$ both join it to $4$, so they become two parallel
+   edges. We choose $\{3,4\}$.}
+\ctstep{%
+  \begin{tikzpicture}[ct]
+    \node[ctn] (12) at (0.8,1.6) {$1,2$};
+    \node[ctn] (34) at (0.8,0) {$3,4$};
+    \node[ctn] (5) at (2.9,0.8) {$5$};
+    \draw (12) to[bend right=25] (34);
+    \draw[ctc] (12)--(34);
+    \draw (12) to[bend left=25] (34);
+    \draw (12)--(5);
+    \draw (34)--(5);
+  \end{tikzpicture}}
+  {\textbf{Step 3.} Three edges now join $\{1,2\}$ and $\{3,4\}$:
+   $1$--$3$, $1$--$4$ and $2$--$4$. We choose one of them.}
+\ctstep{%
+  \begin{tikzpicture}[ct]
+    \node[ctn] (a) at (0.8,0.8) {$1,2,3,4$};
+    \node[ctn] (5) at (2.9,0.8) {$5$};
+    \draw (a) to[bend left=15] (5);
+    \draw (a) to[bend right=15] (5);
+  \end{tikzpicture}}
+  {\textbf{End.} Two nodes are left, joined by two edges: the cut
+   $(\{1,2,3,4\},\{5\})$ has size $2$. It is a minimum cut.}
+
+But the choices are random, and they can go wrong. Let us start again
+with the same first step, contracting $\{1,2\}$, and then choose
+differently.
+
+\medskip
+\ctstep{\ctmerged{5}}
+  {\textbf{Step 2.} This time we choose the edge between $\{1,2\}$
+   and $5$.}
+\ctstep{%
+  \begin{tikzpicture}[ct]
+    \node[ctn] (a) at (1.4,1.6) {$1,2,5$};
+    \node[ctn] (3) at (0,0) {$3$};
+    \node[ctn] (4) at (1.6,0) {$4$};
+    \draw (a)--(3);
+    \draw (a) to[bend right=20] (4);
+    \draw (a)--(4);
+    \draw (a) to[bend left=20] (4);
+    \draw[ctc] (3)--(4);
+  \end{tikzpicture}}
+  {\textbf{Step 3.} The edges $1$--$4$, $2$--$4$ and $5$--$4$ join
+   $\{1,2,5\}$ to $4$. We choose $\{3,4\}$.}
+\ctstep{%
+  \begin{tikzpicture}[ct]
+    \node[ctn] (a) at (0.8,1.6) {$1,2,5$};
+    \node[ctn] (b) at (0.8,0) {$3,4$};
+    \foreach \b in {-36,-12,12,36} \draw (a) to[bend left=\b] (b);
+  \end{tikzpicture}}
+  {\textbf{End.} The cut $(\{1,2,5\},\{3,4\})$ has size $4$, twice the
+   minimum.}
+
+What went wrong? Contracting an edge puts its two endpoints in the
+same group for ever. In Step 2 we contracted $2$--$5$, which crosses
+the minimum cut $(\{1,2,3,4\},\{5\})$, so that cut could no longer
+come out. In Step 3 we contracted $3$--$4$, which crosses the other
+minimum cut, $(\{1,2,4,5\},\{3\})$.
+
+\section{How often does the contraction succeed?}
+
+The failed run suggests the condition for success. Fix one minimum cut
+$(S,V\setminus S)$, and call $k$ its size. The algorithm returns it
+exactly when it never contracts one of its $k$ crossing edges. Indeed,
+if it never does, every merged node lies entirely in $S$ or entirely in
+$V\setminus S$, so the two nodes left must be $S$ and $V\setminus S$.
+If it does, the two endpoints of that edge end up in the same group,
+and the output is a different cut.
+
+We want a lower bound on the probability of never choosing a crossing
+edge. Let us name the events, for $i=1,\dots,n-2$:
+\begin{align*}
+  E_i&=\text{``the $i$-th contraction does not choose an edge crossing
+           $(S,V\setminus S)$''},\\
+  F_i&=E_1\cap E_2\cap\dots\cap E_i
+      =\text{``none of the first $i$ contractions chooses one''},
+\end{align*}
+and let $F_0$ be the certain event. We look for a lower bound on
+$\Prob(F_{n-2})$.
+
+\textbf{The first contraction.} Every node has degree at least $k$,
+by the
+\hyperref[sec:min-cut]{observation on the degree}. Adding up the degrees
+counts every edge twice, once at each endpoint, so
+\[
+  2|E|=\sum_{v\in V}\deg(v)\ge nk
+  \quad\Longrightarrow\quad |E|\ge\frac{nk}2.
+\]
+The first edge is chosen uniformly among the $|E|$ edges, and $k$ of
+them cross the cut:
+\[
+  \Prob(E_1)=1-\frac{k}{|E|}\ge1-\frac{k}{nk/2}=1-\frac2n.
+\]
+
+\textbf{The $i$-th contraction.} The events $E_i$ are not independent:
+whether the $i$-th choice is safe depends on the graph that the earlier
+contractions left. So we compute the probability of $E_i$ given that
+the first $i-1$ contractions were safe, that is, given $F_{i-1}$. After
+$i-1$ contractions the graph has $n-i+1$ nodes, and the reasoning is
+the same as for the first contraction:
+\begin{itemize}
+  \item all the $k$ crossing edges are still there, since only edges
+        inside a group disappear;
+  \item every cut of the contracted graph is a cut of $G$ of the same
+        size, so its minimum cut is still at least $k$, every node has
+        degree at least $k$, and the graph has at least $(n-i+1)k/2$
+        edges.
+\end{itemize}
+Therefore
+\[
+  \Prob(E_i\mid F_{i-1})\ge1-\frac{k}{(n-i+1)k/2}=1-\frac2{n-i+1}.
+\]
+
+To put the steps together we use the rule
+$\Prob(A\cap B)=\Prob(A\mid B)\,\Prob(B)$. Since
+$F_i=E_i\cap F_{i-1}$, it gives
+$\Prob(F_i)=\Prob(E_i\mid F_{i-1})\,\Prob(F_{i-1})$, and applying it
+again and again down to $F_0$,
+\[
+  \Prob(F_{n-2})=\prod_{i=1}^{n-2}\Prob(E_i\mid F_{i-1}).
+\]
+
+\begin{framedprop}{Success of the contraction algorithm}
+\label{prop:contraction}
+For every minimum cut $(S,V\setminus S)$ of a graph with $n$ nodes,
+\hyperref[alg:contraction]{Contraction} returns $(S,V\setminus S)$
+with probability at least
+\[
+  \frac{2}{n(n-1)}.
+\]
+\end{framedprop}
+
+\begin{proof}
+\begin{align*}
+  \Prob(F_{n-2})
+    &=\prod_{i=1}^{n-2}\Prob(E_i\mid F_{i-1})
+      &&\text{product of the conditional probabilities}\\
+    &\ge\prod_{i=1}^{n-2}\Bigl(1-\frac2{n-i+1}\Bigr)
+      &&\text{bound on each factor}\\
+    &=\prod_{i=1}^{n-2}\frac{n-i-1}{n-i+1}
+      &&\text{same denominator}\\
+    &=\frac{n-2}{n}\cdot\frac{n-3}{n-1}\cdot\frac{n-4}{n-2}
+      \cdots\frac{2}{4}\cdot\frac{1}{3}
+      &&i=1,2,3,\dots,n-3,n-2\\
+    &=\frac{2\cdot1}{n(n-1)}
+      &&\text{each numerator cancels a denominator}
+\end{align*}
+In the last step, each numerator equals the denominator two factors
+later, so only the denominators $n$ and $n-1$ of the first two
+factors and the numerators $2$ and $1$ of the last two survive.
+\end{proof}
+
+\section{Karger's algorithm}
+
+A probability of $2/(n(n-1))$ is small: with $n=100$ nodes, one run
+succeeds only about twice in $10{,}000$. But it is not exponentially
+small, so we can afford to repeat the algorithm many times and keep the
+best cut found.
+
+\Needspace{14\baselineskip}
+\begin{framedalgo}{Karger}\label{alg:karger}
+\begin{algorithmic}[1]
+  \Function{Karger}{$G=(V,E)$, $T$}
+    \For{$i\gets1$ \textbf{to} $T$}
+      \State $(S_i,V\setminus S_i)\gets$ \Call{Contraction}{$G$}
+      \State $\mathit{size}[i]\gets\operatorname{size}(S_i,V\setminus S_i)$
+    \EndFor
+    \State \Return the cut $(S_i,V\setminus S_i)$ with the smallest
+           $\mathit{size}[i]$
+  \EndFunction
+\end{algorithmic}
+\end{framedalgo}
+
+When does Karger fail? Only if none of the $T$ runs returns the minimum
+cut $(S,V\setminus S)$. The runs make their random choices
+independently, so, by \hyperref[prop:contraction]{the success of the
+contraction algorithm},
+\[
+  \Prob(\text{Karger fails})
+  \le\Bigl(1-\frac{2}{n(n-1)}\Bigr)^{T}.
+\]
+How large must $T$ be? To see it, we bound the power with the
+inequality $1+x\le e^x$, which holds for every real $x$: the line
+$1+x$ touches the curve $e^x$ at $x=0$ and stays below it. With
+$x=-2/(n(n-1))$,
+\[
+  \Bigl(1-\frac{2}{n(n-1)}\Bigr)^{T}
+  \le\Bigl(e^{-\frac{2}{n(n-1)}}\Bigr)^{T}
+  =e^{-\frac{2T}{n(n-1)}}.
+\]
+If we take $T=n(n-1)\ln n$, the exponent becomes $-2\ln n$, and
+\[
+  \Prob(\text{Karger fails})\le e^{-2\ln n}=\frac1{n^2}.
+\]
+With $n=100$ nodes, Karger fails with probability at most $1/10{,}000$.
+
 \end{document}
