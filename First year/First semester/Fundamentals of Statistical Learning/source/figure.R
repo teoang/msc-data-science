@@ -817,6 +817,29 @@ legend("topleft", legend = expression(G[n], Phi), col = c(blue, orange),
        lwd = 2, bty = "n")
 dev.off()
 
+# CLT: the three averages of the LLN figure, standardised, against phi
+pdf("assets/clt-standardised.pdf", width = 4.8, height = 2.4,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 3.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+plot(NA, xlim = c(-3.5, 3.5), ylim = c(0, .45), xlab = expression(z), ylab = "",
+     bty = "n")
+title(ylab = expression(sigma * sqrt(n) %.% P(Z[n] == z)), line = 2.1)
+grid(col = grid_col)
+abline(v = 0, lty = 2, col = ink)
+for (k in 1:3) {
+  n <- c(10, 50, 250)[k]
+  se <- sqrt(n * .24)
+  lines(((0:n) - n * .6) / se, se * dbinom(0:n, n, .6), col = n_cols[k], lwd = 2)
+  if (n == 10) points(((0:n) - n * .6) / se, se * dbinom(0:n, n, .6),
+                      col = n_cols[k], pch = 16, cex = .6)
+}
+zz <- seq(-3.5, 3.5, length.out = 400)
+lines(zz, dnorm(zz), col = ink, lwd = 1.5, lty = 3)
+legend("topleft", legend = c("n = 10", "n = 50", "n = 250", expression(phi)),
+       col = c(n_cols, ink), lwd = c(2, 2, 2, 1.5), lty = c(1, 1, 1, 3),
+       bty = "n")
+dev.off()
+
 # Exact PMF of the average of 5 Bernoulli(0.6), with the scaled CLT density
 pdf("assets/exact-bernoulli.pdf", width = 4.2, height = 2.2,
     family = "Helvetica", useDingbats = FALSE)

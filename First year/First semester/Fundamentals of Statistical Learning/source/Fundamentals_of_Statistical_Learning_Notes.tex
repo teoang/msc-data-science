@@ -6188,6 +6188,35 @@ Normal, \emph{whatever the shape of the population is}. Compared with the
 LLN we also need a finite variance. The theorem is exactly the
 \hyperref[def:asymptotic-normality]{asymptotic normality} of $\bar X_n$.
 
+\begin{framedexamplepart}{ex:lln-coin}{2}{The average of a coin}
+Let us take the coin of Example~\ref{ex:lln-coin} again: a
+$\mathrm{Ber}(0.6)$ population, so $\mu=0.6$ and
+$\sigma=\sqrt{0.6\cdot0.4}\approx0.49$. There we drew $\bar X_n$ for
+$n=10,50,250$ and saw the three curves pile up on $0.6$, with widths
+$\sigma/\sqrt n$ of about $0.155$, $0.069$ and $0.031$. What do the same
+three curves look like once we standardise them?
+
+Each value $\bar x=\frac kn$ becomes
+\[
+z=\frac{\bar x-\mu}{\sigma/\sqrt n},
+\]
+the error of $\bar x$ measured in standard deviations of $\bar X_n$.
+Subtracting $\mu$ moves every centre to $0$, and dividing by
+$\sigma/\sqrt n$ undoes the shrinking: a width of $0.155$ for $n=10$ and
+one of $0.031$ for $n=250$ both become $1$. The points of $Z_n$ are now
+$\frac{1}{\sigma\sqrt n}$ apart, so, for the same reason as in
+Example~\ref{ex:lln-coin}, we multiply the PMF by $\sigma\sqrt n$ to make
+the curves comparable with a density:
+\begin{center}
+\includegraphics[width=.6\linewidth]{assets/clt-standardised.pdf}
+\end{center}
+The curves no longer pile up: they stay centred at $0$ with the same
+width, and they lie on top of each other and on the density $\phi$ of
+$N(0,1)$ (dotted). Only $n=10$, with its eleven points, still shows a few
+corners. This is what the \hyperref[thm:clt]{CLT} says: once the shrinking
+of the LLN is undone, what is left is the shape of a standard Normal.
+\end{framedexamplepart}
+
 In practice, for large $n$ we can translate any probability statement about
 the output of $\bar X_n$ into a statement about $N(0,1)$. With $\Phi$ the
 CDF of $N(0,1)$,
