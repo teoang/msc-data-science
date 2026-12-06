@@ -6284,6 +6284,39 @@ to $\sigma^2$ when $n$ grows. The denominator
 $\sqrt{\hat\sigma_n^2/n}$ is the estimated standard error
 $\widehat{\mathrm{se}}$ of $\bar X_n$.
 
+\begin{framedexamplepart}{ex:friend-coin}{11}{A friend's coin}
+In part~10 we tossed the coin $10$ times and got $8$ heads, so
+$\hat p_{10}=0.8$, and to standardise we used $\sigma=0.5$. We knew
+$\sigma$ only because we had assumed a fair coin: for a
+$\mathrm{Ber}(p)$ population $\sigma^2=p(1-p)$, and $p=\frac12$ gives
+$0.25$. What if we make no assumption on $p$? Then $\sigma$ is unknown,
+and the \hyperref[thm:studentized-clt]{studentized CLT} tells us to
+estimate it from the data.
+
+In $\sigma^2=\mathbb{E}(X-\mu)^2$ we replace the expected value with the
+average over the $10$ tosses, each with weight $\frac1{10}$, and $\mu$ with
+$\bar X_{10}=0.8$. A head is at distance $1-0.8=0.2$ from the average and a
+tail at distance $0-0.8=-0.8$, and the $8$ heads weigh $\frac{8}{10}$
+together, the $2$ tails $\frac{2}{10}$:
+\begin{align*}
+\hat\sigma_{10}^2
+&=\frac{1}{10}\sum_{i=1}^{10}\big(X_i-\bar X_{10}\big)^2
+&&\text{definition of $\hat\sigma_n^2$}\\
+&=\frac{8}{10}\,(0.2)^2+\frac{2}{10}\,(-0.8)^2
+&&\text{$8$ heads and $2$ tails}\\
+&=0.032+0.128=0.16 .
+\end{align*}
+This is $\hat p_{10}(1-\hat p_{10})=0.8\cdot0.2$: the same formula as
+$\sigma^2=p(1-p)$, with $\hat p_{10}$ in place of $p$. So
+$\hat\sigma_{10}=0.4$ and the estimated standard error is
+\[
+\widehat{\mathrm{se}}=\frac{\hat\sigma_{10}}{\sqrt{10}}=\frac{0.4}{\sqrt{10}}\approx0.126,
+\]
+against the $0.158$ of part~10. The two answer different questions: in
+part~10 the standard error came from the hypothesis of a fair coin, here it
+comes from the data alone.
+\end{framedexamplepart}
+
 \subsection{Quantitative version: Berry--Esseen}\label{sec:berry-esseen}
 
 How far is the CDF of the standardised average from $\Phi$? We take the
@@ -6308,7 +6341,7 @@ The bound goes to zero like $1/\sqrt n$, and it is larger for populations
 with a large $\mu_3/\sigma^3$, for example very asymmetric or with heavy
 tails.
 
-\begin{framedexamplepart}{ex:friend-coin}{11}{A friend's coin}
+\begin{framedexamplepart}{ex:friend-coin}{12}{A friend's coin}
 In part~10 we approximated, for the fair coin and $n=10$, the probability of
 $0.8$ heads or more with $0.029$. What does
 \hyperref[thm:berry-esseen]{Berry--Esseen} say about the error? If
@@ -6417,7 +6450,7 @@ CLT suggests, multiplied by the step $\frac1n$ (dashed):
 \end{center}
 \end{framedexample}
 
-\begin{framedexamplepart}{ex:friend-coin}{12}{A friend's coin}
+\begin{framedexamplepart}{ex:friend-coin}{13}{A friend's coin}
 Now we can answer part~10: for a fair coin the CLT gave
 $P(\hat p_{10}\geq0.8)\approx0.029$. What is the exact value? By
 Example~\ref{ex:convolution-bernoulli}, $S_{10}\sim\mathrm{Bin}(10,\frac12)$,
