@@ -783,9 +783,10 @@ dev.off()
 # LLN: sampling distribution of the average of n Bernoulli(0.6), rescaled PMF
 pdf("assets/lln-bernoulli.pdf", width = 4.8, height = 2.4,
     family = "Helvetica", useDingbats = FALSE)
-par(mar = c(2.2, 2.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+par(mar = c(2.2, 3.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
 plot(NA, xlim = c(0, 1), ylim = c(0, 13.5), xlab = expression(bar(x)), ylab = "",
      bty = "n")
+title(ylab = expression(n %.% P(bar(X)[n] == bar(x))), line = 1.9)
 grid(col = grid_col)
 abline(v = .6, lty = 2, col = ink)
 n_cols <- c(adjustcolor(blue, .4), blue, orange)
