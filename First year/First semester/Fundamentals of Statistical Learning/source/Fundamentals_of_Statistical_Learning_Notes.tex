@@ -5789,20 +5789,637 @@ this is exactly what we need to study the empirical distribution function.
 \clearpage
 \lecturestart{25 November}
 
+\section{Convergence of random variables}\label{sec:convergence}
+
+Concentration inequalities are quantitative: they bound the error for each
+fixed $n$. What can we say qualitatively, when $n$ grows without limit? Our
+algorithm is random, so its loss is random too, and we need to give a
+meaning to
+\[
+\lim_{n\to+\infty}\text{``something random''}=\;?
+\]
+
+For numbers we already know the answer. A sequence of numbers
+$x_1,x_2,\ldots$ converges to $x$, written $\lim_{n\to+\infty}x_n=x$, if
+\[
+\forall\varepsilon>0\quad\exists\,\bar n>0\quad\text{such that}\quad
+|x_n-x|<\varepsilon\quad\forall n>\bar n,
+\]
+that is, if from some point on the sequence never leaves a band around $x$,
+however thin the band is.
+
+For a sequence of random variables this is not
+enough: at each $n$ the variable may land inside the band or outside, by
+chance. So let $X_1,X_2,\ldots$ be a sequence of random variables, with
+$X_n\sim F_n$, and let $X\sim F_X$ be the candidate limit. In this section
+$X_n$ is the generic term of the sequence, not the $n$-th observation: our
+main case is $X_n=\hat\theta_n$ and $X=\theta$, a constant. There are
+several ways to say that $X_n$ gets close to $X$, called \textbf{modes of
+convergence}.
+
+\subsection{Convergence in probability}\label{sec:conv-probability}
+
+The most natural idea: we do not ask that $X_n$ always stays inside the
+band, but that landing outside it becomes less and less likely.
+
+\begin{frameddefn}{Convergence in probability}\label{def:conv-probability}
+$X_n$ \textbf{converges in probability} to $X$, written
+$X_n\xrightarrow{\ P\ }X$, if, for every $\varepsilon>0$,
+\[
+p_n(\varepsilon)=P\big(|X_n-X|\geq\varepsilon\big)
+\qquad\text{satisfies}\qquad
+\lim_{n\to+\infty}p_n(\varepsilon)=0.
+\]
+\end{frameddefn}
+
+Once $\varepsilon$ is fixed, $p_n(\varepsilon)$ is an ordinary sequence of
+numbers, so this limit is the usual one. The randomness has disappeared
+inside the probability.
+
+What does it look like? Take our main case, a constant limit $X=\theta$,
+and draw the density of $X_n$ for three growing values of $n$ (the shapes
+are only illustrative). The green band is $[\theta-\varepsilon,\theta+\varepsilon]$,
+the same in all three panels, and the red area outside it is
+$p_n(\varepsilon)$, the probability of landing outside the band:
+\begin{center}
+\begin{tikzpicture}[xscale=.62,yscale=.9]
+\foreach \cx/\s/\lab/\p in {0/1/{$n$ small}/0.55, 6.2/0.5/{$n$ larger}/0.23, 12.4/0.25/{$n$ very large}/0.02} {
+  \begin{scope}[xshift=\cx cm]
+  \fill[green!15] (-0.6,0) rectangle (0.6,2.5);
+  \fill[red!35] (-2.5,0) -- plot[domain=-2.5:-0.6,samples=40] (\x,{0.6/\s*exp(-\x*\x/(2*\s*\s))}) -- (-0.6,0) -- cycle;
+  \fill[red!35] (0.6,0) -- plot[domain=0.6:2.5,samples=40] (\x,{0.6/\s*exp(-\x*\x/(2*\s*\s))}) -- (2.5,0) -- cycle;
+  \draw[thick,blue,domain=-2.5:2.5,samples=80] plot (\x,{0.6/\s*exp(-\x*\x/(2*\s*\s))});
+  \draw (-2.6,0) -- (2.6,0);
+  \draw (0,.08) -- (0,-.08) node[below,font=\footnotesize]{$\theta$};
+  \draw[dashed] (-0.6,0) -- (-0.6,2.5);
+  \draw[dashed] (0.6,0) -- (0.6,2.5);
+  \node[font=\footnotesize] at (0,2.75) {\lab};
+  \node[font=\footnotesize,align=center] at (0,-.85) {$p_n(\varepsilon)\approx\p$};
+  \end{scope}}
+\end{tikzpicture}
+\end{center}
+As $n$ grows, the density of $X_n$ piles up around $\theta$ and the red
+area shrinks towards $0$, while the band stays the same width. Convergence
+in probability asks exactly this, for every band, however thin: a thinner
+band only makes the red area start larger, and it must still vanish.
+
+\begin{framedexamplepart}{ex:friend-coin}{7}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again. The estimator
+of $p$ is the fraction of heads $\hat p_n$, and in part~6
+\hyperref[prop:chebyshev-average]{Chebyshev} bounded the probability of a
+miss of $t$ or more by $\frac{1}{4nt^2}$. Does $\hat p_n$ converge in
+probability to $p$? Here $X_n=\hat p_n$, the limit $X$ is the constant $p$,
+and for every $\varepsilon>0$
+\[
+0\leq p_n(\varepsilon)=P\big(|\hat p_n-p|\geq\varepsilon\big)
+\leq\frac{1}{4n\varepsilon^2}\xrightarrow{\ n\to+\infty\ }0,
+\]
+so yes, $\hat p_n\xrightarrow{\ P\ }p$. For a band of $\varepsilon=0.1$ the
+bound is $0.25$ with $100$ tosses, $0.025$ with $1000$ and $0.0025$ with
+$10\,000$.
+\end{framedexamplepart}
+
+\subsection{Convergence in distribution}\label{sec:conv-distribution}
+
+Sometimes we do not need the values of $X_n$ to be close to those of $X$:
+it is enough that they have almost the same probabilities. Then we compare
+only their CDFs.
+
+\begin{frameddefn}{Convergence in distribution}\label{def:conv-distribution}
+$X_n$ \textbf{converges in distribution} to $X$, written
+$X_n\xrightarrow{\ d\ }X$, if
+\[
+\lim_{n\to+\infty}F_n(t)=F_X(t)
+\]
+at every point $t$ where $F_X$ is continuous. Equivalently,
+$\mathbb{E}\,g(X_n)\to\mathbb{E}\,g(X)$ for every bounded and continuous
+function $g$.
+\end{frameddefn}
+
+It is also called \textbf{weak convergence}. Why do we ask for it only
+where $F_X$ is continuous?
+
+\begin{framedexample}{Why only the continuity points}\label{ex:conv-continuity}
+Take $X_n=\frac1n$ and $X=0$, two constants seen as random variables.
+Clearly $X_n$ goes to $0$. Do the CDFs converge too? All the mass of $X_n$
+is at $\frac1n$ and all the mass of $X$ is at $0$, so
+\[
+F_n(t)=\begin{cases}0&t<\frac1n,\\1&t\geq\frac1n,\end{cases}
+\qquad
+F_X(t)=\begin{cases}0&t<0,\\1&t\geq0.\end{cases}
+\]
+\begin{center}
+\includegraphics[width=.5\linewidth]{assets/conv-distribution.pdf}
+\end{center}
+\begin{itemize}
+\item If $t<0$, then $F_n(t)=0=F_X(t)$ for every $n$.
+\item If $t>0$, then $\frac1n\leq t$ from some $n$ on, so
+$F_n(t)=1=F_X(t)$ from there on.
+\item If $t=0$, then $F_n(0)=0$ for every $n$, while $F_X(0)=1$.
+\end{itemize}
+The CDFs converge everywhere except at $t=0$, the jump of $F_X$:
+\[
+\lim_{n\to+\infty}F_n(0)=0\neq1=F_X(0).
+\]
+If we did
+not exclude the jumps, the definition would say that $\frac1n$ does not
+converge to $0$.
+\end{framedexample}
+
+\subsection{Almost sure convergence}\label{sec:conv-almost-sure}
+
+Convergence in probability looks at one $n$ at a time. But each run of the
+experiment gives a whole sequence of values, a \textbf{path}: does the path
+itself converge, as a sequence of numbers?
+
+\begin{frameddefn}{Almost sure convergence}\label{def:conv-almost-sure}
+$X_n$ \textbf{converges almost surely} to $X$, written
+$X_n\xrightarrow{\ \text{a.s.}\ }X$, if
+\[
+P\Big(\lim_{n\to+\infty}X_n=X\Big)=1 .
+\]
+Equivalently, for every $\varepsilon>0$,
+\[
+P\Big(\lim_{n\to+\infty}\big\{|X_n-X|\geq\varepsilon\big\}\Big)=0 .
+\]
+\end{frameddefn}
+
+The limit is now \emph{inside} the probability: first we look at where the
+whole path goes, then we ask how likely it is to go to $X$. In convergence
+in probability it was outside: first the probability, for each $n$, then
+the limit.
+
+\begin{framedexamplepart}{ex:friend-coin}{8}{A friend's coin}
+In part~7 we saw that the fraction of heads $\hat p_n$ of the coin of
+Example~\ref{ex:friend-coin} converges in probability to $p$. Does it also
+converge almost surely? Imagine that several friends toss the same coin
+forever, each writing down the fraction of heads after every toss. Each row
+is a path:
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& $\hat p_1$ & $\hat p_2$ & $\hat p_3$ & $\hat p_4$ & $\cdots$\\
+\midrule
+Anna & $1$ & $0.5$ & $0.67$ & $0.75$ & $\cdots$\\
+Bruno & $0$ & $0.5$ & $0.67$ & $0.5$ & $\cdots$\\
+Carla & $1$ & $1$ & $1$ & $0.75$ & $\cdots$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Convergence in probability reads the table by columns: at each fixed $n$,
+how likely is it to be far from $p$? Almost sure convergence reads it by
+rows: does the whole row go to $p$? Not every row must do it: the row of
+someone who only gets tails stays at $0$ forever. We ask that such rows,
+all together, have probability $0$.
+
+Fix a band $\varepsilon>0$. How likely is a row to be outside the band at
+least once from toss $m$ on?
+\begin{align*}
+P\big(|\hat p_n-p|\geq\varepsilon\text{ for some }n\geq m\big)
+&\leq\sum_{n=m}^{+\infty}P\big(|\hat p_n-p|\geq\varepsilon\big)
+&&\text{union of events}\\
+&\leq\sum_{n=m}^{+\infty}2e^{-2n\varepsilon^2}
+&&\text{\hyperref[thm:hoeffding]{Hoeffding}, $b-a=1$}\\
+&=\frac{2e^{-2m\varepsilon^2}}{1-e^{-2\varepsilon^2}}
+&&\text{geometric series}\\
+&\to0
+&&\text{as $m\to+\infty$.}
+\end{align*}
+This holds for every band, so $\hat p_n\xrightarrow{\ \text{a.s.}\ }p$.
+\end{framedexamplepart}
+
+\subsection{Convergence in quadratic mean}\label{sec:conv-quadratic}
+
+The last mode measures how far $X_n$ is from $X$ by the average of the
+squared distance.
+
+\begin{frameddefn}{Convergence in quadratic mean}\label{def:conv-quadratic}
+$X_n$ \textbf{converges in quadratic mean} to $X$, written
+$X_n\xrightarrow{\ \text{q.m.}\ }X$, if
+\[
+\lim_{n\to+\infty}\mathbb{E}\big(X_n-X\big)^2=0 .
+\]
+\end{frameddefn}
+
+Have we already met this limit? Put $X_n=\hat\theta_n$ and $X=\theta$:
+$\mathbb{E}(\hat\theta_n-\theta)^2$ is the
+\hyperref[def:mse-estimator]{mean squared error}. So convergence in
+quadratic mean is just
+\hyperref[def:risk-consistency]{risk consistency} under the square loss,
+which asks for it uniformly with respect to $\theta$.
+
+\begin{framedexamplepart}{ex:friend-coin}{9}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again. In part~5 we
+found that the fraction of heads is unbiased, with mean squared error
+$\frac{p(1-p)}{n}$. Does $\hat p_n$ converge to $p$ in quadratic mean? Here
+$X_n=\hat p_n$ and $X=p$, so
+\begin{align*}
+\mathbb{E}\big(\hat p_n-p\big)^2
+&=\frac{p(1-p)}{n}
+&&\text{mean squared error, part~5}\\
+&\leq\frac{1}{4n}
+&&\text{$p(1-p)\leq\tfrac14$ for every $p$}\\
+&\to0
+&&\text{as $n\to+\infty$,}
+\end{align*}
+so yes, $\hat p_n\xrightarrow{\ \text{q.m.}\ }p$.
+\end{framedexamplepart}
+
+\subsection{Relations between the modes}\label{sec:conv-relations}
+
+Which mode is stronger than which?
+
+\begin{framedthm}{Relations between the modes of convergence}\label{thm:conv-relations}
+\begin{align*}
+X_n\xrightarrow{\ \text{a.s.}\ }X&\quad\Longrightarrow\quad
+X_n\xrightarrow{\ P\ }X\quad\Longrightarrow\quad
+X_n\xrightarrow{\ d\ }X,\\
+X_n\xrightarrow{\ \text{q.m.}\ }X&\quad\Longrightarrow\quad
+X_n\xrightarrow{\ P\ }X .
+\end{align*}
+\end{framedthm}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,box/.style={draw,rounded corners,minimum width=1.2cm,minimum height=.6cm}]
+\node[box] (p) {$P$};
+\node[box,left=1.2cm of p] (as) {a.s.};
+\node[box,right=1.2cm of p] (d) {$d$};
+\node[box,above=.6cm of p] (qm) {q.m.};
+\draw[->,thick] (as) -- (p);
+\draw[->,thick] (p) -- (d);
+\draw[->,thick] (qm) -- (p);
+\end{tikzpicture}
+\end{center}
+
+\begin{proof}[Proof (quadratic mean implies probability)]
+For every $\varepsilon>0$,
+\begin{align*}
+P\big(|X_n-X|\geq\varepsilon\big)
+&=P\big((X_n-X)^2\geq\varepsilon^2\big)
+&&\text{squaring keeps the order of values $\geq0$}\\
+&\leq\frac{\mathbb{E}(X_n-X)^2}{\varepsilon^2}
+&&\text{\hyperref[prop:markov]{Markov} on $(X_n-X)^2$, threshold $\varepsilon^2$}\\
+&\to0
+&&\text{convergence in quadratic mean.}
+\end{align*}
+\end{proof}
+
 \begin{todobox}
-Write the 25 November lecture: probability tools for averages, the modes
-of convergence, the law of large numbers, the central limit theorem and
-exact results. Source: \texttt{11) Lezione 25 novembre 2026
-(temporary).pdf}. Also write the sums of independent variables as
-convolutions, in the discrete and in the continuous case: the lecture
-ended on this topic, and the 26 November lecture starts right after it.
+Prove the other two implications: the proofs were not given in class.
 \end{todobox}
+
+\section{The law of large numbers}\label{sec:lln}
+
+So far we have worked with the coin: the fraction of heads $\hat p_n$
+converges to $p$. But $\hat p_n$ is just an average of zeros and ones. Does
+the same happen to the average of anything else?
+
+\begin{framedexample}{The average of a die}\label{ex:lln-die}
+Take a fair die. Its true mean is
+\[
+\mu=\mathbb{E}(X)=\frac{1+2+3+4+5+6}{6}=3.5 .
+\]
+We roll it many times and, after every roll, we compute the average of the
+results so far, $\bar X_n$. Where does it go? Suppose that the first rolls
+are $6,2,1,3,5$:
+\begin{center}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+roll $n$ & $1$ & $2$ & $3$ & $4$ & $5$ & $\cdots$\\
+\midrule
+result & $6$ & $2$ & $1$ & $3$ & $5$ & $\cdots$\\
+average so far $\bar X_n$ & $6$ & $4$ & $3$ & $3$ & $3.4$ & $\cdots$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At the beginning it moves a lot. With many rolls it is more and more likely
+to be close to $3.5$, because the high and the low results balance out.
+\end{framedexample}
+
+This is not a feature of the coin or of the die. It is enough that the data
+are IID with a finite mean $\mu$: whatever the shape of their distribution,
+their average converges to $\mu$, and the mode is
+\hyperref[def:conv-probability]{convergence in probability}.
+
+\begin{framedthm}{Weak law of large numbers (LLN)}\label{thm:lln}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with finite mean
+$\mu=\mathbb{E}(X_1)$. Then
+\[
+\bar X_n\xrightarrow{\ P\ }\mu,
+\qquad\text{that is,}\qquad
+\lim_{n\to+\infty}P\big(|\bar X_n-\mu|\geq\varepsilon\big)=0
+\quad\text{for every }\varepsilon>0.
+\]
+\end{framedthm}
+
+\begin{proof}[Proof (with finite variance)]
+If also $\sigma^2=\mathrm{Var}(X_1)<+\infty$, for every $\varepsilon>0$
+\begin{align*}
+P\big(|\bar X_n-\mu|\geq\varepsilon\big)
+&\leq\frac{\sigma^2}{n\varepsilon^2}
+&&\text{\hyperref[prop:chebyshev-average]{Chebyshev for the average}, $t=\varepsilon$}\\
+&\to0
+&&\text{$\sigma^2$ and $\varepsilon$ are fixed.}
+\end{align*}
+\end{proof}
+
+\begin{todobox}
+Prove the theorem without assuming a finite variance: the proof was not
+given in class.
+\end{todobox}
+
+In words: as $n$ grows, the
+\hyperref[def:sampling-distribution]{sampling distribution} $G_n$ of the
+algorithm $\bar X_n$ \textbf{concentrates on the GT} $\mu$. What does this
+look like? Remember what $G_n$ describes: not the data of one experiment,
+but the values that $\bar X_n$ would take if we repeated the whole
+experiment many times. Imagine $1000$ people, each with the same coin, each
+tossing it $n$ times and computing their own $\bar X_n$. With $n=10$ some
+of them get $0.3$, others $0.9$, most something near the true $p$. With
+$n=250$ getting $0.3$ would need a very long run of bad luck, so their
+averages crowd around $p$. More data do not change the coin: they change
+how much the averages of repeated experiments agree with each other.
+
+\begin{framedexample}{The average of a coin}\label{ex:lln-coin}
+Let us draw $G_n$ for a $\mathrm{Ber}(0.6)$ population, where it is known
+exactly. Each $X_i$ is $0$ or $1$, so the sum $X_1+\cdots+X_n$ counts the
+heads in $n$ independent tosses, and it is
+\hyperref[sec:binomial]{Binomial}:
+\[
+n\bar X_n=\sum_{i=1}^nX_i\sim\mathrm{Bin}(n,0.6).
+\]
+So $\bar X_n$ has the same probabilities as the Binomial; only the labels
+change, from $0,1,\ldots,n$ heads to the fractions
+$0,\frac1n,\ldots,1$.
+
+Before comparing three values of $n$ there is one problem. The PMF of
+$\bar X_n$ spreads its mass over $n+1$ points, so the larger $n$, the lower
+each single bar: plotted as it is, the curve for $n=250$ would lie flat on
+the axis and look \emph{less} concentrated. The points are $\frac1n$ apart,
+so multiplying the PMF by $n$ turns it into something like a density, with
+area about $1$, and the three curves become comparable.
+
+What should we look for? The centre stays at $\mu=0.6$ (the dashed line),
+because $\mathbb{E}(\bar X_n)=\mu$ for every $n$. The width is the
+\hyperref[def:sd]{standard deviation} of $\bar X_n$, which is
+$\sigma/\sqrt n$ with $\sigma=\sqrt{0.6\cdot0.4}\approx0.49$: about $0.155$
+for $n=10$ and $0.031$ for $n=250$. All the mass piles up on the GT.
+\begin{center}
+\includegraphics[width=.6\linewidth]{assets/lln-bernoulli.pdf}
+\end{center}
+\end{framedexample}
+
+\section{The central limit theorem}\label{sec:clt}
+
+The law of large numbers tells us \emph{where} $\bar X_n$ goes. But for a
+finite $n$ it still fluctuates around $\mu$: with what shape? The spread
+$\sigma/\sqrt n$ goes to zero, so to see a shape we have to
+\hyperref[prop:standardization]{standardise}, subtracting the mean of
+$\bar X_n$ and dividing by its standard deviation.
+
+\begin{framedthm}{Central limit theorem (CLT)}\label{thm:clt}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
+$\mu=\mathbb{E}(X_1)$ finite and $0<\sigma^2=\mathrm{Var}(X_1)<+\infty$.
+Then
+\[
+\frac{\bar X_n-\mu}{\sqrt{\sigma^2/n}}\xrightarrow{\ d\ }N(0,1).
+\]
+\end{framedthm}
+
+\begin{todobox}
+Prove this theorem: the proof was not given in class.
+\end{todobox}
+
+The standardised average has mean $0$ and variance $1$ for every $n$, so
+what changes with $n$ is only its shape, which becomes that of a standard
+Normal, \emph{whatever the shape of the population is}. Compared with the
+LLN we also need a finite variance. The theorem is exactly the
+\hyperref[def:asymptotic-normality]{asymptotic normality} of $\bar X_n$.
+
+In practice, for large $n$ we can translate any probability statement about
+the output of $\bar X_n$ into a statement about $N(0,1)$. With $\Phi$ the
+CDF of $N(0,1)$,
+\begin{align*}
+P(\bar X_n\leq b)
+&=P\Big(\frac{\bar X_n-\mu}{\sigma/\sqrt n}\leq\frac{b-\mu}{\sigma/\sqrt n}\Big)
+&&\text{standardise both sides}\\
+&\approx\Phi\Big(\frac{b-\mu}{\sigma/\sqrt n}\Big)
+&&\text{\hyperref[thm:clt]{CLT}, $n$ large.}
+\end{align*}
+For a $\mathrm{Ber}(0.6)$ population, the CDF $G_n$ of the standardised
+average is a staircase, but it gets closer and closer to $\Phi$:
+\begin{center}
+\includegraphics[width=.85\linewidth]{assets/clt-bernoulli.pdf}
+\end{center}
+
+\begin{framedexamplepart}{ex:friend-coin}{10}{A friend's coin}
+Let us take the coin of Example~\ref{ex:friend-coin} again: $10$ tosses
+gave $8$ heads, $\hat p_{10}=0.8$, and in part~2 we asked whether the coin
+is fair. If it were, how likely would a fraction of heads of $0.8$ or more
+be? If $p=\frac12$, then $\mu=0.5$ and
+$\sigma/\sqrt n=\sqrt{0.25/10}\approx0.158$, so the CLT gives
+\begin{align*}
+P(\hat p_{10}\geq0.8)
+&\approx1-\Phi\Big(\frac{0.8-0.5}{0.158}\Big)
+&&\text{\hyperref[thm:clt]{CLT}, and $1-P(\hat p_{10}\leq0.8)$}\\
+&\approx1-\Phi(1.90)\approx0.029.
+\end{align*}
+A fair coin would do this about $3$ times in $100$. But is $n=10$ large
+enough to trust the approximation?
+\end{framedexamplepart}
+
+The example raises one of the three questions that the CLT leaves open:
+\begin{enumerate}
+\item To standardise we need $\sigma^2$. What if we do not know it?
+\item The CLT is qualitative. How good is the approximation for a given
+$n$?
+\item Are there exact results, valid for every $n$?
+\end{enumerate}
+
+\subsection{Unknown variance: the studentized CLT}\label{sec:studentized-clt}
+
+The variance $\sigma^2=\mathbb{E}\big(X-\mathbb{E}(X)\big)^2$ is an
+expected value, so a natural guess is to replace the expected values with
+averages over the data.
+
+\begin{framedthm}{Studentized CLT}\label{thm:studentized-clt}
+Under the assumptions of the \hyperref[thm:clt]{CLT}, let
+\[
+\hat\sigma_n^2=\frac1n\sum_{i=1}^n\big(X_i-\bar X_n\big)^2 .
+\]
+Then
+\[
+\frac{\bar X_n-\mu}{\sqrt{\hat\sigma_n^2/n}}\xrightarrow{\ d\ }N(0,1).
+\]
+\end{framedthm}
+
+\begin{todobox}
+Prove this theorem: the proof was not given in class.
+\end{todobox}
+
+Why does the limit not change? Because $\hat\sigma_n^2$ behaves like an
+average, so by the \hyperref[thm:lln]{law of large numbers} it gets close
+to $\sigma^2$ when $n$ grows. The denominator
+$\sqrt{\hat\sigma_n^2/n}$ is the estimated standard error
+$\widehat{\mathrm{se}}$ of $\bar X_n$.
+
+\subsection{Quantitative version: Berry--Esseen}\label{sec:berry-esseen}
+
+How far is the CDF of the standardised average from $\Phi$? We take the
+largest gap between the two, and to bound it we need one more moment.
+
+\begin{framedthm}{Berry--Esseen}\label{thm:berry-esseen}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
+$\mu=\mathbb{E}(X_1)$ finite, $0<\sigma^2=\mathrm{Var}(X_1)<+\infty$ and
+$\mu_3=\mathbb{E}|X_1-\mu|^3<+\infty$. Let $G_n$ be the CDF of
+$\frac{\bar X_n-\mu}{\sigma/\sqrt n}$ and $\Phi$ the CDF of $N(0,1)$. Then
+\[
+L_\infty(G_n,\Phi)=\sup_{t\in\mathbb{R}}\big|G_n(t)-\Phi(t)\big|
+\leq\frac{33}{4}\,\frac{\mu_3}{\sigma^3}\,\frac{1}{\sqrt n}.
+\]
+\end{framedthm}
+
+\begin{todobox}
+Prove this theorem: the proof was not given in class.
+\end{todobox}
+
+The bound goes to zero like $1/\sqrt n$, and it is larger for populations
+with a large $\mu_3/\sigma^3$, for example very asymmetric or with heavy
+tails.
+
+\begin{framedexamplepart}{ex:friend-coin}{11}{A friend's coin}
+In part~10 we approximated, for the fair coin and $n=10$, the probability of
+$0.8$ heads or more with $0.029$. What does
+\hyperref[thm:berry-esseen]{Berry--Esseen} say about the error? If
+$p=\frac12$, the distance $|X_i-\mu|$ is always $\frac12$, so
+$\mu_3=\frac18$, $\sigma^3=\big(\frac12\big)^3=\frac18$, and the bound is
+$\frac{33}{4\sqrt n}$. With $n=10$ it is about $2.6$: useless, since two
+probabilities never differ by more than $1$. To guarantee an error of at
+most $0.1$ we would need $\sqrt n\geq82.5$, that is, $n\geq6807$ tosses.
+The bound is a guarantee for any population with that $\mu_3/\sigma^3$: for
+our coin the true error may be much smaller. To know it, we need the exact
+distribution.
+\end{framedexamplepart}
+
+\section{Exact results: convolutions}\label{sec:exact-results}
+
+Let us turn to the third question. There are two kinds of results about the
+sampling distribution of $\bar X_n$:
+\begin{itemize}
+\item \textbf{Asymptotic} (broad, but approximate): whatever the shape of
+the population $F_X$, with finite mean and variance, the sampling
+distribution of $\bar X_n$ is approximately Normal for large $n$.
+\item \textbf{Exact} (narrow, but exact): for specific population models,
+we know the sampling distribution of $\bar X_n$ exactly, for every $n$.
+\end{itemize}
+Since $\bar X_n=\frac1nS_n$ with $S_n=\sum_{i=1}^nX_i$, an exact result
+needs the distribution of a sum of independent random variables. How do we
+find it? Let us start from two.
+
+\textbf{Discrete case.} Let $X$ and $Y$ be independent and discrete, and
+let $Z=X+Y$. How can $Z$ take the value $z$? If $X=x$, then $Y$ must be
+exactly what is missing, $z-x$. So we split the event $\{Z=z\}$ according
+to the value of $X$:
+\begin{align*}
+p_Z(z)
+&=P(X+Y=z)\\
+&=\sum_xP\big(\{X=x\}\cap\{X+Y=z\}\big)
+&&\text{split on the value of $X$}\\
+&=\sum_xP\big(\{X=x\}\cap\{Y=z-x\}\big)
+&&\text{if $X=x$, the sum is $z$ when $Y=z-x$}\\
+&=\sum_xp_X(x)\,p_Y(z-x)
+&&\text{$X$ and $Y$ independent.}
+\end{align*}
+
+\textbf{Continuous case.} Let $X$ and $Y$ be independent and continuous,
+and let $Z=X+Y$. Now each single value has probability zero, so we work
+with the CDF. How can $Z$ be at most $z$? If $X=x$, then $Y$ must be at
+most what is missing, $z-x$. So we split the event $\{Z\leq z\}$ according
+to the value of $X$, and then differentiate:
+\begin{align*}
+F_Z(z)
+&=P(X+Y\leq z)\\
+&=\int_{\mathbb{R}}f_X(x)\,P(X+Y\leq z\mid X=x)\,\mathrm{d}x
+&&\text{split on the value of $X$}\\
+&=\int_{\mathbb{R}}f_X(x)\,P(Y\leq z-x\mid X=x)\,\mathrm{d}x
+&&\text{if $X=x$, the sum is $\leq z$ when $Y\leq z-x$}\\
+&=\int_{\mathbb{R}}f_X(x)\,F_Y(z-x)\,\mathrm{d}x
+&&\text{$X$ and $Y$ independent,}\\[1ex]
+f_Z(z)&=F_Z'(z)=\int_{\mathbb{R}}f_X(x)\,f_Y(z-x)\,\mathrm{d}x
+&&\text{derivative in $z$ inside the integral.}
+\end{align*}
+
+The two formulas have the same structure, which has a name.
+
+\begin{frameddefn}{Convolution}\label{def:convolution}
+Let $X$ and $Y$ be independent. The distribution of $Z=X+Y$ is the
+\textbf{convolution} of their distributions:
+\[
+p_Z(z)=(p_X*p_Y)(z)=\sum_xp_X(x)\,p_Y(z-x)
+\]
+in the discrete case, and
+\[
+f_Z(z)=(f_X*f_Y)(z)=\int_{\mathbb{R}}f_X(x)\,f_Y(z-x)\,\mathrm{d}x
+\]
+in the continuous case.
+\end{frameddefn}
+
+\begin{framedexample}{The average of Bernoulli variables}\label{ex:convolution-bernoulli}
+Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}\mathrm{Ber}(p)$. What is the
+exact distribution of $\bar X_n$, for any $n$?
+
+Let us start from two variables, $S_2=X_1+X_2$, whose values are $0$, $1$
+and $2$. The terms of the \hyperref[def:convolution]{convolution} are
+$p_{X_1}(x)\,p_{X_2}(s-x)$ for $x=0$ and $x=1$, and a factor is zero when
+its argument is neither $0$ nor $1$:
+\begin{align*}
+P(S_2=0)&=p_{X_1}(0)\,p_{X_2}(0)+p_{X_1}(1)\,p_{X_2}(-1)
+=(1-p)^2+0,\\
+P(S_2=1)&=p_{X_1}(0)\,p_{X_2}(1)+p_{X_1}(1)\,p_{X_2}(0)
+=(1-p)p+p(1-p)=2p(1-p),\\
+P(S_2=2)&=p_{X_1}(0)\,p_{X_2}(2)+p_{X_1}(1)\,p_{X_2}(1)
+=0+p^2.
+\end{align*}
+These are the probabilities of a \hyperref[sec:binomial]{Binomial},
+$P(S_2=s)=\binom2sp^s(1-p)^{2-s}$, so $S_2\sim\mathrm{Bin}(2,p)$. Adding
+the other variables one at a time in the same way gives the count of
+successes of Example~\ref{ex:bernoulli-sum}, $S_n\sim\mathrm{Bin}(n,p)$.
+The average $\bar X_n=\frac1nS_n$ is then a rescaled Binomial:
+\[
+P(\bar X_n=x)=P(S_n=nx)=\binom{n}{nx}p^{nx}(1-p)^{n-nx},
+\qquad x\in\Big\{0,\frac1n,\frac2n,\ldots,\frac{n-1}{n},1\Big\}.
+\]
+The figure shows it for $p=0.6$ and $n=5$, with the Normal density that the
+CLT suggests, multiplied by the step $\frac1n$ (dashed):
+\begin{center}
+\includegraphics[width=.5\linewidth]{assets/exact-bernoulli.pdf}
+\end{center}
+\end{framedexample}
+
+\begin{framedexamplepart}{ex:friend-coin}{12}{A friend's coin}
+Now we can answer part~10: for a fair coin the CLT gave
+$P(\hat p_{10}\geq0.8)\approx0.029$. What is the exact value? By
+Example~\ref{ex:convolution-bernoulli}, $S_{10}\sim\mathrm{Bin}(10,\frac12)$,
+so
+\begin{align*}
+P(\hat p_{10}\geq0.8)
+&=P(S_{10}\geq8)
+&&\text{$S_{10}=10\,\hat p_{10}$}\\
+&=\frac{\binom{10}{8}+\binom{10}{9}+\binom{10}{10}}{2^{10}}
+&&\text{all sequences have probability $\tfrac{1}{2^{10}}$}\\
+&=\frac{45+10+1}{1024}\approx0.055.
+\end{align*}
+The exact probability is almost twice the approximate one: with $10$ tosses
+the CLT is still rough. A fair coin gives $8$ heads or more about $5$ times
+in $100$, so there is some doubt, but not overwhelming evidence, as we said
+in part~2.
+\end{framedexamplepart}
 
 \clearpage
 \lecturestart{26 November}
 
 \begin{todobox}
-The 26 November lecture is drafted below but commented out with \texttt{\textbackslash iffalse} \dots\ \texttt{\textbackslash fi}: re-enable it once the 19, 20 and 25 November lectures are written, and link its recalls (LLN, CLT, Berry--Esseen, Chebyshev, Hoeffding, the bias--variance decomposition) to them.
+The 26 November lecture is drafted below but commented out with \texttt{\textbackslash iffalse} \dots\ \texttt{\textbackslash fi}: re-enable it and link its recalls (LLN, CLT, Berry--Esseen, Chebyshev, Hoeffding, the bias--variance decomposition) to them.
 \end{todobox}
 
 \iffalse
@@ -6222,5 +6839,14 @@ Hoeffding, it is a finite-sample result, valid for every $n$, not only in
 the limit.
 
 \fi
+
+\clearpage
+\lecturestart{27 November}
+
+\begin{todobox}
+Write the 27 November lecture: set estimation, confidence intervals and
+asymptotic pivoting. The lecture notes are still to be added to
+\texttt{references/}.
+\end{todobox}
 
 \end{document}

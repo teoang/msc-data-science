@@ -757,3 +757,73 @@ for (k in 1:6) {
 }
 lines(x, pnorm(x, 175, 2), col = orange, lwd = 2)
 dev.off()
+
+# Convergence in distribution: X_n = 1/n (n = 2, 5) against X = 0
+pdf("assets/conv-distribution.pdf", width = 4.2, height = 2,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 1.8, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+plot(NA, xlim = c(-.5, 1), ylim = c(-.05, 1.1), xlab = "t", ylab = "", bty = "n",
+     yaxt = "n")
+axis(2, at = c(0, 1))
+grid(col = grid_col)
+step_cdf <- function(a, col, lty = 1) {
+  segments(-.5, 0, a, 0, col = col, lwd = 2, lty = lty)
+  segments(a, 1, 1, 1, col = col, lwd = 2, lty = lty)
+  segments(a, 0, a, 1, col = col, lwd = 1, lty = 3)
+  points(a, 1, pch = 16, col = col)
+  points(a, 0, pch = 21, bg = "white", col = col)
+}
+step_cdf(1 / 2, adjustcolor(blue, .5))
+step_cdf(1 / 5, blue)
+step_cdf(0, orange)
+text(c(.5, .2, 0), .5, expression(F[2], F[5], F[X]), pos = 4,
+     col = c(adjustcolor(blue, .6), blue, orange))
+dev.off()
+
+# LLN: sampling distribution of the average of n Bernoulli(0.6), rescaled PMF
+pdf("assets/lln-bernoulli.pdf", width = 4.8, height = 2.4,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 2.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+plot(NA, xlim = c(0, 1), ylim = c(0, 13.5), xlab = expression(bar(x)), ylab = "",
+     bty = "n")
+grid(col = grid_col)
+abline(v = .6, lty = 2, col = ink)
+n_cols <- c(adjustcolor(blue, .4), blue, orange)
+for (k in 1:3) {
+  n <- c(10, 50, 250)[k]
+  lines((0:n) / n, n * dbinom(0:n, n, .6), col = n_cols[k], lwd = 2)
+}
+legend("topleft", legend = c("n = 10", "n = 50", "n = 250"), col = n_cols,
+       lwd = 2, bty = "n")
+dev.off()
+
+# CLT: CDF of the standardised average of n Bernoulli(0.6) against Phi
+pdf("assets/clt-bernoulli.pdf", width = 7, height = 2.4,
+    family = "Helvetica", useDingbats = FALSE)
+par(mfrow = c(1, 2), mar = c(2.2, 2.4, 1.4, .4), mgp = c(1.2, .3, 0), cex = .8,
+    tcl = -.2, las = 1)
+tt <- seq(-3, 3, length.out = 400)
+for (n in c(5, 40)) {
+  plot(NA, xlim = c(-3, 3), ylim = c(0, 1), xlab = "t", ylab = "", bty = "n",
+       main = paste("n =", n), cex.main = 1)
+  grid(col = grid_col)
+  z <- ((0:n) / n - .6) / sqrt(.24 / n)
+  lines(stepfun(z, c(0, pbinom(0:n, n, .6))), do.points = FALSE, col = blue,
+        lwd = 1.5, xlim = c(-3.5, 3.5))
+  lines(tt, pnorm(tt), col = orange, lwd = 2)
+}
+legend("topleft", legend = expression(G[n], Phi), col = c(blue, orange),
+       lwd = 2, bty = "n")
+dev.off()
+
+# Exact PMF of the average of 5 Bernoulli(0.6), with the scaled CLT density
+pdf("assets/exact-bernoulli.pdf", width = 4.2, height = 2.2,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 2.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+plot(NA, xlim = c(-.05, 1.1), ylim = c(0, .4), xlab = expression(bar(x)), ylab = "",
+     bty = "n")
+grid(col = grid_col)
+segments((0:5) / 5, 0, (0:5) / 5, dbinom(0:5, 5, .6), col = blue, lwd = 4, lend = 1)
+xx <- seq(-.05, 1.1, length.out = 400)
+lines(xx, dnorm(xx, .6, sqrt(.24 / 5)) / 5, col = orange, lwd = 2, lty = 2)
+dev.off()

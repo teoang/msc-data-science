@@ -224,13 +224,20 @@
 
 **25 November**
 
-- [ ] Probability tools for averages: modes of convergence, the law of large numbers, the central limit theorem and exact results.
+- [x] Modes of convergence: in probability, in distribution, almost sure and in quadratic mean, and their relations; the coin example.
+- [x] The weak law of large numbers.
+- [x] The central limit theorem, the studentized CLT and Berry–Esseen; the coin example.
+- [x] Exact results: convolutions of discrete and continuous variables, the average of Bernoulli variables and the coin example.
 
 **26 November**
 
 - [ ] The moment generating function: properties, moments, sums of independent variables and the average of Normals.
 - [ ] Exact and asymptotic results for the average.
 - [ ] Estimating the CDF: the empirical distribution function, the pointwise problem, Glivenko–Cantelli and the DKW inequality.
+
+**27 November**
+
+- [ ] Set estimation: confidence intervals and asymptotic pivoting.
 
 </details>
 
