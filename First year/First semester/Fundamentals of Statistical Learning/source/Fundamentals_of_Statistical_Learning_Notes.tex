@@ -66,6 +66,19 @@
 \definecolor{TagOrange}{HTML}{B2562C}
 \newcommand{\esteptag}{\casetagbox[TagBlue]{E-step}}
 \newcommand{\msteptag}{\casetagbox[TagOrange]{M-step}}
+% Numbered squares for the three questions the CLT leaves open.
+\definecolor{TagGreen}{HTML}{2E7D4F}
+\newtcbox{\questionbox}[1][]{on line,arc=1mm,boxrule=0pt,
+  colback=#1,coltext=white,left=4pt,right=4pt,top=2.5pt,bottom=2.5pt,
+  boxsep=0pt,fontupper=\footnotesize\sffamily\bfseries}
+\newcommand{\cltquestion}[1]{\ifcase#1\or\questionbox[TagBlue]{1}%
+  \or\questionbox[TagOrange]{2}\or\questionbox[TagGreen]{3}\fi}
+
+% Heads-up: a warning box with the shape of the others, in pastel amber.
+\definecolor{NotesHeadsUp}{rgb}{1.00,0.82,0.50}
+\newtcolorbox{headsup}{notesbox,colframe=NotesHeadsUp,
+  boxed title style={colback=NotesHeadsUp,colframe=NotesHeadsUp},
+  title={Heads-up}}
 
 % "Important" box for open problems we come back to later.
 \definecolor{ImportantFrame}{HTML}{8A5A00}
@@ -6250,14 +6263,17 @@ enough to trust the approximation?
 \end{framedexamplepart}
 
 The example raises one of the three questions that the CLT leaves open:
-\begin{enumerate}
-\item To standardise we need $\sigma^2$. What if we do not know it?
-\item The CLT is qualitative. How good is the approximation for a given
-$n$?
-\item Are there exact results, valid for every $n$?
-\end{enumerate}
+\hypertarget{clt-questions}{}
+\begin{itemize}
+\item[{\hyperref[sec:studentized-clt]{\cltquestion{1}}}] To standardise we need $\sigma^2$. What if we do not
+know it?
+\item[{\hyperref[sec:berry-esseen]{\cltquestion{2}}}] The CLT is qualitative. How good is the approximation
+for a given $n$?
+\item[{\hyperref[sec:exact-results]{\cltquestion{3}}}] Are there exact results, valid for every $n$?
+\end{itemize}
 
-\subsection{Unknown variance: the studentized CLT}\label{sec:studentized-clt}
+\subsection[Unknown variance: the studentized CLT]{Unknown variance: the
+studentized CLT\hfill\hyperlink{clt-questions}{\cltquestion{1}}}\label{sec:studentized-clt}
 
 The variance $\sigma^2=\mathbb{E}\big(X-\mathbb{E}(X)\big)^2$ is an
 expected value, so a natural guess is to replace the expected values with
@@ -6314,10 +6330,16 @@ $\hat\sigma_{10}=0.4$ and the estimated standard error is
 \]
 \end{framedexamplepart}
 
-\subsection{Quantitative version: Berry--Esseen}\label{sec:berry-esseen}
+\subsection[Quantitative version: Berry--Esseen]{Quantitative version:
+Berry--Esseen\hfill\hyperlink{clt-questions}{\cltquestion{2}}}\label{sec:berry-esseen}
 
-How far is the CDF of the standardised average from $\Phi$? We take the
-largest gap between the two, and to bound it we need one more moment.
+The \hyperref[thm:clt]{CLT} says that the CDF $G_n$ of the standardised
+average $\frac{\bar X_n-\mu}{\sigma/\sqrt n}$ tends to $\Phi$ as
+$n\to\infty$. It is a qualitative result: it tells us where we end up, not
+how far we still are for a given $n$. In part~10 of
+Example~\ref{ex:friend-coin} we had exactly this doubt: with $n=10$, can we
+trust the $0.029$? To measure how far we are, we take the largest gap
+between $G_n$ and $\Phi$, and to bound it we need one more moment.
 
 \begin{framedthm}{Berry--Esseen}\label{thm:berry-esseen}
 Let $X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
@@ -6338,21 +6360,46 @@ The bound goes to zero like $1/\sqrt n$, and it is larger for populations
 with a large $\mu_3/\sigma^3$, for example very asymmetric or with heavy
 tails.
 
+\begin{headsup}\phantomsection\label{note:bound-above-one}
+$G_n(t)$ and $\Phi(t)$ are CDFs, so both are probabilities, numbers between
+$0$ and $1$. If two numbers both lie in $[0,1]$, their distance is at most
+$1$:
+\[
+|G_n(t)-\Phi(t)|\leq1.
+\]
+\end{headsup}
+
 \begin{framedexamplepart}{ex:friend-coin}{12}{A friend's coin}
 In part~10 we approximated, for the fair coin and $n=10$, the probability of
 $0.8$ heads or more with $0.029$. What does
 \hyperref[thm:berry-esseen]{Berry--Esseen} say about the error? If
 $p=\frac12$, the distance $|X_i-\mu|$ is always $\frac12$, so
 $\mu_3=\frac18$, $\sigma^3=\big(\frac12\big)^3=\frac18$, and the bound is
-$\frac{33}{4\sqrt n}$. With $n=10$ it is about $2.6$: useless, since two
-probabilities never differ by more than $1$. To guarantee an error of at
-most $0.1$ we would need $\sqrt n\geq82.5$, that is, $n\geq6807$ tosses.
+$\frac{33}{4\sqrt n}$. With $n=10$ it is about $2.6$: \hyperref[note:bound-above-one]{useless, since it is
+larger than $1$}.
+
+To guarantee an error of at most $0.1$ we would need $\sqrt n\geq82.5$, that is, $n\geq6807$ tosses.
 The bound is a guarantee for any population with that $\mu_3/\sigma^3$: for
-our coin the true error may be much smaller. To know it, we need the exact
-distribution.
+our coin the true error may be much smaller. How much smaller? For the coin
+we know the exact distribution of $n\bar X_n$, the Binomial of
+Example~\ref{ex:lln-coin}, so we can compute the true largest gap and put it
+next to the bound:
+\begin{center}
+\includegraphics[width=.85\linewidth]{assets/berry-esseen-coin.pdf}
+\end{center}
+For $n=10$, on the left, the largest gap, the dark segment, is at $t=0$, where $G_{10}$ jumps from
+$P(n\bar X_{10}\leq4)\approx0.377$ to $P(n\bar X_{10}\leq5)\approx0.623$,
+while $\Phi(0)=0.5$: the gap is about $0.123$, against the $2.6$ of the
+bound. On the right, the largest gap for every $n$ up to $5000$, on
+logarithmic axes. Both lines fall with the same slope, like $1/\sqrt n$, so
+the bound has the right speed; but it stays about twenty times higher. The
+true gap is below $0.1$ already at $n=16$, while the bound promises it only
+from $n=6807$. We could compute the true gap here only because we know the
+exact distribution, which is the third question.
 \end{framedexamplepart}
 
-\section{Exact results: convolutions}\label{sec:exact-results}
+\section[Exact results: convolutions]{Exact results:
+convolutions\hfill\hyperlink{clt-questions}{\cltquestion{3}}}\label{sec:exact-results}
 
 Let us turn to the third question. There are two kinds of results about the
 sampling distribution of $\bar X_n$:

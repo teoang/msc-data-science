@@ -840,6 +840,44 @@ legend("topleft", legend = c("n = 10", "n = 50", "n = 250", expression(phi)),
        bty = "n")
 dev.off()
 
+# Berry-Esseen: the fair coin, true largest gap against the bound
+be_gap <- function(n, p = .5) {
+  z <- ((0:n) - n * p) / sqrt(n * p * (1 - p))
+  Fk <- pbinom(0:n, n, p)
+  gaps <- pmax(abs(Fk - pnorm(z)), abs(c(0, Fk[-(n + 1)]) - pnorm(z)))
+  list(gap = max(gaps), z = z[which.max(gaps)], hi = Fk[which.max(gaps)])
+}
+pdf("assets/berry-esseen-coin.pdf", width = 7, height = 2.4,
+    family = "Helvetica", useDingbats = FALSE)
+par(mfrow = c(1, 2), mar = c(2.2, 2.4, 1.4, .4), mgp = c(1.2, .3, 0), cex = .8,
+    tcl = -.2, las = 1)
+n <- 10
+tt <- seq(-3, 3, length.out = 400)
+plot(NA, xlim = c(-3, 3), ylim = c(0, 1), xlab = "t", ylab = "", bty = "n",
+     main = paste("n =", n), cex.main = 1)
+grid(col = grid_col)
+z <- ((0:n) - n * .5) / sqrt(n * .25)
+lines(stepfun(z, c(0, pbinom(0:n, n, .5))), do.points = FALSE, col = blue,
+      lwd = 1.5, xlim = c(-3.5, 3.5))
+lines(tt, pnorm(tt), col = orange, lwd = 2)
+g <- be_gap(n)
+segments(g$z, pnorm(g$z), g$z, g$hi, col = ink, lwd = 3, lend = 1)
+legend("topleft", legend = c(expression(G[n], Phi), "largest gap"),
+       col = c(blue, orange, ink), lwd = c(2, 2, 3), bty = "n")
+ns <- 1:5000
+plot(ns, sapply(ns, function(k) be_gap(k)$gap), log = "xy", type = "l",
+     col = blue, lwd = 1.5, ylim = c(.002, 10), xlab = "n", ylab = "",
+     bty = "n", main = "largest gap", cex.main = 1, yaxt = "n")
+axis(2, at = c(.01, .1, 1, 10), labels = c("0.01", "0.1", "1", "10"))
+grid(col = grid_col, equilogs = FALSE)
+lines(ns, 33 / (4 * sqrt(ns)), col = ink, lwd = 2)
+abline(h = 1, lty = 2, col = ink)
+points(c(10, 10), c(g$gap, 33 / (4 * sqrt(10))), col = c(blue, ink), pch = 16,
+       cex = .7)
+legend("bottomleft", legend = c("true", "Berry-Esseen bound"),
+       col = c(blue, ink), lwd = c(1.5, 2), bty = "n")
+dev.off()
+
 # Exact PMF of the average of 5 Bernoulli(0.6), with the scaled CLT density
 pdf("assets/exact-bernoulli.pdf", width = 4.2, height = 2.2,
     family = "Helvetica", useDingbats = FALSE)
