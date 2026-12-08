@@ -889,3 +889,45 @@ segments((0:5) / 5, 0, (0:5) / 5, dbinom(0:5, 5, .6), col = blue, lwd = 4, lend 
 xx <- seq(-.05, 1.1, length.out = 400)
 lines(xx, dnorm(xx, .6, sqrt(.24 / 5)) / 5, col = orange, lwd = 2, lty = 2)
 dev.off()
+
+# Histogram density estimator: n = 500 draws, three bin widths h
+set.seed(27)
+hist_f <- function(x) .5 * dbeta(x, 2, 6) + .5 * dbeta(x, 7, 3)
+hist_x <- ifelse(runif(500) < .5, rbeta(500, 2, 6), rbeta(500, 7, 3))
+pdf("assets/histogram-binwidth.pdf", width = 7, height = 2.2,
+    family = "Helvetica", useDingbats = FALSE)
+par(mfrow = c(1, 3), mar = c(2.2, 2.4, 1.4, .4), mgp = c(1.2, .3, 0), cex = .8,
+    tcl = -.2, las = 1)
+xx <- seq(0, 1, length.out = 400)
+for (h in c(.02, .1, .5)) {
+  breaks <- seq(0, 1, by = h)
+  theta <- as.numeric(table(cut(hist_x, breaks, include.lowest = TRUE))) / 500
+  plot(NA, xlim = c(0, 1), ylim = c(0, 2.2), xlab = "x", ylab = "", bty = "n",
+       main = paste("h =", h), cex.main = 1)
+  grid(col = grid_col)
+  rect(breaks[-length(breaks)], 0, breaks[-1], theta / h,
+       col = adjustcolor(blue, .35), border = blue, lwd = .6)
+  lines(xx, hist_f(xx), col = orange, lwd = 2)
+}
+dev.off()
+
+# Fifty 95% Normal intervals for p = 0.6, each from n = 46 tosses
+set.seed(46)
+ci_p <- .6
+ci_n <- 46
+ci_hat <- rbinom(50, ci_n, ci_p) / ci_n
+ci_se <- sqrt(ci_hat * (1 - ci_hat) / ci_n)
+ci_lo <- ci_hat - qnorm(.975) * ci_se
+ci_hi <- ci_hat + qnorm(.975) * ci_se
+ci_miss <- ci_lo > ci_p | ci_hi < ci_p
+pdf("assets/ci-coverage.pdf", width = 5, height = 2.6,
+    family = "Helvetica", useDingbats = FALSE)
+par(mar = c(2.2, 2.4, .4, .4), mgp = c(1.2, .3, 0), cex = .8, tcl = -.2, las = 1)
+plot(NA, xlim = c(1, 50), ylim = c(.25, .95), xlab = "repetition of the experiment",
+     ylab = "", bty = "n")
+grid(col = grid_col)
+abline(h = ci_p, lty = 2, col = ink)
+segments(1:50, ci_lo, 1:50, ci_hi, col = ifelse(ci_miss, orange, blue),
+         lwd = ifelse(ci_miss, 2, 1.3))
+points(1:50, ci_hat, pch = 16, cex = .45, col = ifelse(ci_miss, orange, blue))
+dev.off()

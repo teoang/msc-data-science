@@ -347,7 +347,7 @@ P(X>1)&=1-P(X<1)=1-P\Big(Z<\frac{1-3}{\sqrt5}\Big)=1-\Phi(-0.8944)\\
 \end{align*}
 \end{framedexample}
 
-\subsection{Normal quantiles}
+\subsection{Normal quantiles}\label{sec:normal-quantiles}
 
 The other way round, we often need the value below which a given probability
 lies. Let $Z\sim N(0,1)$ and let $z_p$ be its quantile of level $p$, the
@@ -5422,6 +5422,7 @@ in between:
 \draw[dashed] (1.88,0) node[below,font=\footnotesize]{best trade-off} -- (1.88,{2/1.88+0.15*1.88*1.88});
 \end{tikzpicture}
 \end{center}
+\phantomsection\label{par:bias-variance-tradeoff}%
 This \textbf{bias--variance trade-off} is a cornerstone of contemporary
 learning theory, despite some recent developments that question it for
 very flexible models.
@@ -6516,16 +6517,10 @@ in part~2.
 \clearpage
 \lecturestart{26 November}
 
-\begin{todobox}
-The 26 November lecture is drafted below but commented out with \texttt{\textbackslash iffalse} \dots\ \texttt{\textbackslash fi}: re-enable it and link its recalls (LLN, CLT, Berry--Esseen, Chebyshev, Hoeffding, the bias--variance decomposition) to them.
-\end{todobox}
-
-\iffalse
-
 \section{The moment generating function}\label{sec:mgf}
 
 The distribution of a sum of independent random variables is the
-convolution of their distributions. Computing a convolution, however, means
+\hyperref[def:convolution]{convolution} of their distributions. Computing a convolution, however, means
 working out a sum or an integral, which quickly becomes heavy, especially
 with more than two variables. Is there a simpler tool? There is: the moment
 generating function. As its name says, it also gives us the moments of a
@@ -6616,6 +6611,13 @@ Two derivatives instead of two integrals.
 \end{framedexample}
 
 The MGFs of the most common distributions are collected in the table below.
+One of them we have not met yet: the \textbf{Poisson} distribution
+$\mathrm{Pois}(\mu)$, which counts how many events happen in a fixed window
+of time or space, with PMF
+\[
+p_X(k)=e^{-\mu}\,\frac{\mu^k}{k!},\qquad k=0,1,2,\ldots,
+\]
+and mean $\mu$.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
@@ -6704,30 +6706,16 @@ X_1,\ldots,X_n\overset{\text{iid}}{\sim}N(\mu,\sigma^2)
 \quad\Longrightarrow\quad
 \bar X_n\sim N\Big(\mu,\frac{\sigma^2}{n}\Big)\qquad\text{for any }n.
 \]
-What if the population is not Normal? Then we must settle for
-\textbf{asymptotic} results, valid when $n$ is large. Let
-$X_1,\ldots,X_n\overset{\text{iid}}{\sim}F_X$ with
-$\mu=\mathbb{E}(X)<+\infty$ and $\sigma^2=\mathrm{Var}(X)<+\infty$, and
-nothing else. Then:
-\begin{itemize}
-\item \textbf{qualitative}: by the central limit theorem,
-$\bar X_n\overset{\cdot}{\sim}N(\mu,\sigma^2/n)$ for large $n$;
-\item \textbf{quantitative}: if moreover the third moment
-$\mu_3=\mathbb{E}|X-\mu|^3$ is finite, the Berry--Esseen theorem tells us
-how fast this happens. Writing $G_n$ for the CDF of the standardised
-average $(\bar X_n-\mu)/(\sigma/\sqrt n)$ and $\Phi$ for the CDF of
-$N(0,1)$,
-\[
-L_\infty(G_n,\Phi)=\sup_t\big|G_n(t)-\Phi(t)\big|
-\leq\frac{33}{4}\,\frac{\mu_3}{\sigma^3}\,\frac{1}{\sqrt n}
-=O\Big(\frac{1}{\sqrt n}\Big).
-\]
-The order $1/\sqrt n$ is the \textbf{rate}: the largest distance between
-the two CDFs goes to zero like $1/\sqrt n$.
-\end{itemize}
-The exact result is narrow, it needs a Normal population, but it holds for
-every $n$. The asymptotic results are broad, they need almost nothing, but
-they are approximations.
+What if the population is not Normal? Then we are back to the
+\textbf{asymptotic} results of Section~\ref{sec:exact-results}, which need
+only a finite $\mu=\mathbb{E}(X)$ and a finite $\sigma^2=\mathrm{Var}(X)$.
+Qualitatively, by the \hyperref[thm:clt]{CLT},
+$\bar X_n\overset{\cdot}{\sim}N(\mu,\sigma^2/n)$ for large $n$.
+Quantitatively, if also $\mu_3=\mathbb{E}|X-\mu|^3<+\infty$,
+\hyperref[thm:berry-esseen]{Berry--Esseen} gives
+$L_\infty(G_n,\Phi)=O(1/\sqrt n)$. The order $1/\sqrt n$ is the
+\textbf{rate}: the largest distance between the two CDFs goes to zero like
+$1/\sqrt n$.
 
 \section{Estimating the CDF}\label{sec:estimating-cdf}
 
@@ -6793,7 +6781,8 @@ L\big(\theta^{(0)},\hat F_n(x_0)\big)=\big(F_X(x_0)-\hat F_n(x_0)\big)^2,
 \]
 and, since the loss is random, with its expected value, the
 \hyperref[def:risk]{risk}, taken over the sampling distribution $G_n$ of
-$\hat F_n(x_0)$. The risk of the square loss splits into two parts:
+$\hat F_n(x_0)$. By the \hyperref[prop:bias-variance]{bias--variance
+decomposition}, the risk splits into two parts:
 \[
 \mathbb{E}_{G_n}\big(F_X(x_0)-\hat F_n(x_0)\big)^2
 =\underbrace{\mathrm{bias}^2\big(\hat F_n(x_0)\big)}_{\text{(A)}}
@@ -6830,52 +6819,59 @@ truth.
 Putting the two parts together, we can draw three conclusions.
 
 \textbf{Conclusion 1 (qualitative).} The risk is $0+\mathrm{Var}\leq
-\frac{1}{4n}\to0$, so the ECDF is \textbf{risk consistent} for
+\frac{1}{4n}\to0$, so the ECDF is \hyperref[def:risk-consistency]{risk consistent} for
 $\theta^{(0)}$ under the square loss. Another way to say the same thing is
-that $\hat F_n(x_0)$ converges to $\theta^{(0)}$ in quadratic mean, which
-implies convergence in probability:
+that $\hat F_n(x_0)$ converges to $\theta^{(0)}$
+\hyperref[def:conv-quadratic]{in quadratic mean}, which
+\hyperref[thm:conv-relations]{implies} convergence in probability:
 \[
 \hat F_n(x_0)\xrightarrow{\ \text{q.m.}\ }\theta^{(0)}
 \quad\Longrightarrow\quad
 \hat F_n(x_0)\xrightarrow{\ P\ }\theta^{(0)}.
 \]
 This last fact we already knew: $\hat F_n(x_0)$ is an average of iid
-variables, so it is the law of large numbers.
+variables, so it is the \hyperref[thm:lln]{law of large numbers}.
 
 \textbf{Conclusion 2 (quantitative).} How far from $\theta^{(0)}$ can
-$\hat F_n(x_0)$ be, for a given $n$? Chebyshev's inequality,
-$P(|Y-\mathbb{E}(Y)|>t)\leq\mathrm{Var}(Y)/t^2$, together with the bound on
-the variance, gives
+$\hat F_n(x_0)$ be, for a given $n$?
+\hyperref[prop:chebyshev-average]{Chebyshev's inequality for the average},
+with the bound $\frac14$ on the variance of each $W_i^{x_0}$, gives
 \[
 P\big(|\hat F_n(x_0)-\theta^{(0)}|>t\big)\leq\frac{1}{4nt^2}.
 \]
-Is it enough? No, we can do better. Since the $W_i^{x_0}$ are bounded,
-Hoeffding's inequality applies and gives a bound that goes to zero
+Is it enough? No, we can do better. Since the $W_i^{x_0}$ are bounded in
+$[0,1]$, \hyperref[thm:hoeffding]{Hoeffding's inequality} applies and gives a bound that goes to zero
 exponentially fast in $n$:
 \[
 P\big(|\hat F_n(x_0)-\theta^{(0)}|>t\big)\leq2\,e^{-2nt^2}.
 \]
 
-\begin{todobox}
-Hoeffding's inequality was used here without being introduced: add it,
-with its statement for averages of bounded iid variables, where the
-concentration inequalities are written (source: Topic 10, ``Convergence
-\& Concentration Inequalities'', on elearning).
-\end{todobox}
-
 \textbf{Conclusion 3 (sampling distribution in large samples).} For
-$n\gg0$, the central limit theorem gives
+$n\gg0$, the \hyperref[thm:clt]{CLT} gives
 \[
 \frac{\hat F_n(x_0)-F_X(x_0)}{\sqrt{F_X(x_0)\big(1-F_X(x_0)\big)/n}}
 \xrightarrow{\ d\ }Z\sim N(0,1).
 \]
+The denominator, however, contains the unknown $F_X(x_0)$. As in the
+\hyperref[thm:studentized-clt]{studentized CLT}, we replace it with its
+estimate: with
+$\widehat{\mathrm{se}}^2=\hat F_n(x_0)\big(1-\hat F_n(x_0)\big)/n$,
+\[
+\frac{\hat F_n(x_0)-F_X(x_0)}{\widehat{\mathrm{se}}}
+\xrightarrow{\ d\ }Z\sim N(0,1),
+\qquad\text{that is,}\qquad
+\hat F_n(x_0)\overset{\cdot}{\sim}N\big(F_X(x_0),\widehat{\mathrm{se}}^2\big).
+\]
+It is the same $\hat p(1-\hat p)$ that we computed for the coin in part~11
+of Example~\ref{ex:friend-coin}.
 
 Keep in mind that the probability toolkit is applied to the random
 variables that the algorithm averages, the Bernoulli $W_i^{x_0}$, not to
 $X$ and its unknown $F_X$. This is why we need no assumption on $F_X$.
 
 \begin{framedexample}{Berry--Esseen for the ECDF}\label{ex:ecdf-berry-esseen}
-To apply the quantitative version of the CLT, Berry--Esseen, we need to
+To apply the quantitative version of the CLT,
+\hyperref[thm:berry-esseen]{Berry--Esseen}, we need to
 know whether the third moment of our Bernoulli is finite. Let
 $W\sim\mathrm{Ber}(p)$ with $p=F_X(x_0)$. Then $|W-p|^3$ is $(1-p)^3$ with
 probability $p$ and $p^3$ with probability $1-p$, so
@@ -6902,7 +6898,8 @@ R_{F_X}\big(\hat F_n\big)=\mathbb{E}_{G_n}\Big(L_\infty\big(\hat F_n,F_X\big)\Bi
 \]
 The pointwise analysis does not answer: it controls one $x$ at a time,
 while the supremum looks at all of them at once. We can do even more than
-asked, and turn the ``on average'' statement into an ``almost sure'' one.
+asked, and turn the ``on average'' statement into an
+\hyperref[def:conv-almost-sure]{``almost sure''} one.
 This is the uniform version of the law of large numbers.
 
 \begin{framedthm}{Glivenko--Cantelli}\label{thm:glivenko-cantelli}
@@ -6936,15 +6933,399 @@ now it holds for all $x$ at once, and for every $F_X$. And, like
 Hoeffding, it is a finite-sample result, valid for every $n$, not only in
 the limit.
 
-\fi
-
 \clearpage
 \lecturestart{27 November}
 
-\begin{todobox}
-Write the 27 November lecture: set estimation, confidence intervals and
-asymptotic pivoting. The lecture notes are still to be added to
-\texttt{references/}.
-\end{todobox}
+\section{Learning a density: the histogram}\label{sec:histogram}
+
+Let us look back at what we found for the CDF. We had a GT, $F_X$, an
+algorithm, the \hyperref[def:ecdf]{ECDF}, and a study of its performance.
+For the pointwise problem the risk under the square loss was at most
+$\frac{1}{4n}$, for every $F_X$; for the uniform problem
+\hyperref[thm:glivenko-cantelli]{Glivenko--Cantelli} sent the largest gap to
+zero, and \hyperref[thm:dkw]{DKW} made it quantitative, exactly as
+\hyperref[thm:hoeffding]{Hoeffding} does for Bernoulli variables. The take-home
+message is that we needed \emph{no assumption} on the GT to get fast rates
+of convergence. Is it always so? Let us try a problem that looks very
+similar, learning a density instead of a CDF, and see the message vanish.
+
+\textbf{Setup.} We observe
+$\mathcal{D}_n=\{\underline{X}_1,\ldots,\underline{X}_n\}\overset{\text{iid}}{\sim}F_X$
+in $\mathbb{R}^d$, and we assume
+
+\textbf{(A0)} $F_X$ has a density $f_X$ on the unit cube $[0,1]^d$.
+
+\textbf{Goal.} Learn $\theta=f_X(\cdot)$, a member of the set of all
+densities on $[0,1]^d$.
+
+\textbf{Algorithm.} The simplest one is the histogram. We cut $[0,1]^d$
+into small cubes $B_1,\ldots,B_N$, the \textbf{bins}, each with side $h$,
+the \textbf{bin width}, so each has volume $h^d$ and there are about
+$N\approx(1/h)^d$ of them. In each bin we count the fraction of data points
+that fall in it, and we spread that fraction evenly over the bin:
+
+\begin{frameddefn}{Histogram density estimator}\label{def:histogram}
+Let $\underline{X}_1,\ldots,\underline{X}_n\overset{\text{iid}}{\sim}F_X$ on
+$[0,1]^d$, and let $B_1,\ldots,B_N$ be the bins of side $h$. The
+\textbf{histogram} estimator of the density is
+\[
+\hat f_{n,h}(\underline{x})=\sum_{j=1}^N\frac{\hat\theta_j}{h^d}\,
+\mathbb{I}(\underline{x}\in B_j),
+\qquad
+\hat\theta_j=\frac1n\sum_{i=1}^n\mathbb{I}(\underline{X}_i\in B_j).
+\]
+\end{frameddefn}
+
+So $\hat\theta_j$ is a probability, the fraction of data in bin $j$, and
+dividing it by the volume $h^d$ turns it into a density, as when we turned
+a PMF into a density in Example~\ref{ex:lln-coin}. The bin width is our
+choice, and it matters a lot. With $500$ draws from a density with two
+bumps (in orange):
+\begin{center}
+\includegraphics[width=\linewidth]{assets/histogram-binwidth.pdf}
+\end{center}
+With $h=0.02$ the bins are so thin that each holds only a few points, and
+the histogram jumps around the true density. With $h=0.5$ there are only two
+bins, and the two bumps disappear. Somewhere in between, as with $h=0.1$,
+the histogram follows the shape. How do we choose $h$? We need a study of
+the performance.
+
+\textbf{Loss.} A density is a function, so the loss compares two
+functions. We take the integrated square loss
+\[
+L_2\big(\hat f_{n,h},f_X\big)=\int_{[0,1]^d}\big(\hat f_{n,h}(\underline{x})
+-f_X(\underline{x})\big)^2\,\mathrm{d}\underline{x},
+\]
+the square loss of the pointwise problem summed over all the points $\underline{x}$.
+(The $L_1$ distance, with $|\cdot|$ in place of $(\cdot)^2$, is another
+natural choice.)
+
+\textbf{Risk.} Its expected value splits, point by point, by the
+\hyperref[prop:bias-variance]{bias--variance decomposition}, so the risk is
+an integrated squared bias plus an integrated variance:
+\[
+\mathbb{E}\Big(L_2\big(\hat f_{n,h},f_X\big)\Big)
+=\int_{[0,1]^d}\mathrm{bias}^2(\underline{x})\,\mathrm{d}\underline{x}
++\int_{[0,1]^d}\mathrm{Var}(\underline{x})\,\mathrm{d}\underline{x},
+\]
+where
+\[
+\mathrm{bias}(\underline{x})=
+\underbrace{\mathbb{E}\big(\hat f_{n,h}(\underline{x})\big)}_{\text{(A)}}
+-f_X(\underline{x})\quad\text{(B)},
+\qquad
+\mathrm{Var}(\underline{x})=\mathrm{Var}\big(\hat f_{n,h}(\underline{x})\big)
+\quad\text{(C)}.
+\]
+Let us study the three pieces in turn.
+
+\subsection{The expected value of the histogram}
+
+Start from (A). Fix $\underline{x}$ and call $B_j$ its bin. In
+$\hat f_{n,h}(\underline{x})=\hat\theta_j/h^d$ the only random thing is
+$\hat\theta_j$, and $\hat\theta_j$ is an average of iid indicators, exactly
+like the ECDF:
+\begin{align*}
+\mathbb{E}\big(\hat\theta_j\big)
+&=\frac1n\sum_{i=1}^n\mathbb{E}\big(\mathbb{I}(\underline{X}_i\in B_j)\big)
+&&\text{\hyperref[prop:linear-vector]{linearity}}\\
+&=P\big(\underline{X}\in B_j\big)
+&&\text{iid, and the mean of an indicator is a probability}\\
+&=\int_{B_j}f_X(\underline{u})\,\mathrm{d}\underline{u}=\theta_j,
+\end{align*}
+the true probability of the bin. So
+$\mathbb{E}\big(\hat f_{n,h}(\underline{x})\big)=\theta_j/h^d$: the true
+probability of the bin, spread evenly over it.
+
+\subsection{The bias}
+
+Now (B). For $\underline{x}\in B_j$, we write $f_X(\underline{x})$ as an
+average over the bin too, since $\int_{B_j}\mathrm{d}\underline{u}=h^d$:
+\begin{align*}
+\mathrm{bias}(\underline{x})
+&=\frac{\theta_j}{h^d}-f_X(\underline{x})
+&&\text{by (A)}\\
+&=\frac{1}{h^d}\int_{B_j}f_X(\underline{u})\,\mathrm{d}\underline{u}
+-\frac{1}{h^d}\int_{B_j}f_X(\underline{x})\,\mathrm{d}\underline{u}
+&&\text{$f_X(\underline{x})$ is a constant in $\underline{u}$}\\
+&=\frac{1}{h^d}\int_{B_j}\big(f_X(\underline{u})-f_X(\underline{x})\big)\,
+\mathrm{d}\underline{u}.
+\end{align*}
+The bias is the average gap between the density inside the bin and its
+value at $\underline{x}$. What is the problem? Assumption (A0) alone gives
+no control on this gap: a density can jump, or even go to $+\infty$, inside
+a bin, and then the bias can be as large as we like. To get a nice risk,
+\textbf{we must add assumptions on the GT}.
+
+\textbf{(A1)} The GT $f_X$ is smooth: it belongs to the Lipschitz ball
+\[
+\mathrm{Lip}(K)=\Big\{g \text{ density on } [0,1]^d:\ 
+|g(\underline{x})-g(\underline{y})|\leq K\,\|\underline{x}-\underline{y}\|
+\text{ for all } \underline{x},\underline{y}\Big\}.
+\]
+In words, the density cannot change faster than $K$ per unit of distance.
+In particular it cannot go to infinity: somewhere it is at most $1$, since
+it integrates to $1$ on a cube of volume $1$, and from there it can grow by
+at most $K\sqrt d$, the largest distance in the cube. So
+$\sup_{\underline{x}}f_X(\underline{x})\leq M$ for a constant $M$.
+
+With (A1), two points of the same bin are at most the diagonal of the bin
+apart, $\|\underline{u}-\underline{x}\|\leq\sqrt d\,h$, so
+\begin{align*}
+|\mathrm{bias}(\underline{x})|
+&\leq\frac{1}{h^d}\int_{B_j}\big|f_X(\underline{u})-f_X(\underline{x})\big|\,
+\mathrm{d}\underline{u}
+&&\text{absolute value inside the integral}\\
+&\leq\frac{1}{h^d}\int_{B_j}K\,\|\underline{u}-\underline{x}\|\,
+\mathrm{d}\underline{u}
+&&\text{(A1)}\\
+&\leq\frac{1}{h^d}\,K\sqrt d\,h\int_{B_j}\mathrm{d}\underline{u}
+&&\text{$\underline{u}$ and $\underline{x}$ in the same bin}\\
+&=K\sqrt d\,h
+&&\text{$\textstyle\int_{B_j}\mathrm{d}\underline{u}=h^d$.}
+\end{align*}
+Two comments. The squared bias grows like $d$, the dimension of the data:
+this is bad news in high dimension. And the bias goes to zero only if
+$h\to0$: thinner bins follow the density more closely. So $h$ is a
+\textbf{tuning parameter}.
+
+\subsection{The variance}
+
+Finally (C). Again only $\hat\theta_j$ is random, and $n\hat\theta_j$
+counts the successes of $n$ iid Bernoulli trials with probability
+$\theta_j$:
+\begin{align*}
+\mathrm{Var}\big(\hat f_{n,h}(\underline{x})\big)
+&=\frac{1}{h^{2d}}\,\mathrm{Var}\big(\hat\theta_j\big)
+&&\text{$\mathrm{Var}(cY)=c^2\,\mathrm{Var}(Y)$}\\
+&=\frac{1}{h^{2d}}\,\frac{\theta_j(1-\theta_j)}{n}
+&&\text{average of $n$ iid $\mathrm{Ber}(\theta_j)$}\\
+&\leq\frac{\theta_j}{nh^{2d}}
+&&\text{$1-\theta_j\leq1$}\\
+&\leq\frac{Mh^d}{nh^{2d}}=\frac{M}{nh^d}
+&&\text{$\theta_j=\textstyle\int_{B_j}f_X\leq M\,h^d$ by (A1).}
+\end{align*}
+The variance goes to zero only if $nh^d\to+\infty$: each bin must still
+collect many points, and a bin of volume $h^d$ collects about $nh^d$ of
+them.
+
+\subsection{The bias--variance trade-off and the best bin width}
+
+Here is the tension: the bias wants $h\to0$, the variance wants $nh^d\to+\infty$.
+So $h$ must go to zero as $n$ grows, but not too fast. This is the
+\hyperref[par:bias-variance-tradeoff]{bias--variance trade-off} again, now
+in the hands of a tuning parameter. Integrating the two bounds over the
+cube, whose volume is $1$, the risk is at most
+\[
+R\big(\hat f_{n,h}\big)\leq\big(K\sqrt d\,h\big)^2+\frac{M}{nh^d},
+\]
+a first term that grows with $h$ and a second one that decreases with it.
+The best bin width $h^\star$ minimises the bound. Setting its derivative to
+zero,
+\[
+2K^2d\,h-\frac{dM}{nh^{d+1}}=0
+\quad\Longrightarrow\quad
+h^\star=\Big(\frac{M}{2K^2n}\Big)^{\frac{1}{d+2}},
+\]
+and plugging $h^\star$ back, both terms are of order $n^{-2/(d+2)}$:
+\[
+\sup_{f_X\in\mathrm{Lip}(K)}R\big(\hat f_{n,h^\star}\big)
+=O\Big(\Big(\frac1n\Big)^{\frac{2}{d+2}}\Big).
+\]
+This is a statement about the worst case over the whole class
+$\mathrm{Lip}(K)$, the kind of guarantee called \textbf{minimax}.
+
+Compare it with the CDF, where the risk was at most $\frac{1}{4n}$ with no
+assumption at all. Here we needed the smoothness (A1), and even then the
+rate is slower: with $d=1$ it is $n^{-2/3}$ instead of $n^{-1}$, and with
+$d=10$ it is only $n^{-1/6}$. The higher the dimension, the more data we
+need: the take-home message of the CDF has vanished.
+
+\section{Set estimation}\label{sec:set-estimation}
+
+So far every algorithm has returned a single guess: a number, as
+$\hat p_n$ for the coin, or a function, as the ECDF or the histogram. This
+is \textbf{point estimation}. But a single guess says nothing about how far
+from the GT it might be. Instead of one value, we can return a whole set of
+plausible values.
+
+\begin{frameddefn}{Set estimator}\label{def:set-estimator}
+A \textbf{set estimator} for a parameter
+$\underline{\theta}\in\Theta\subseteq\mathbb{R}^k$ is a random set
+$C_n(\mathcal{D}_n)\subseteq\mathbb{R}^k$, a function of the data. For a
+real parameter $\theta\in\Theta\subseteq\mathbb{R}$, an \textbf{interval
+estimator} is a random interval
+$C_n(\mathcal{D}_n)=\big[L(\mathcal{D}_n),U(\mathcal{D}_n)\big]$, whose
+endpoints are functions of the data.
+\end{frameddefn}
+
+There are as many set estimators as point estimators, built on different
+principles: fiducial inference gives fiducial sets, Bayesian statistics
+gives credible sets, conformal prediction gives conformal sets. Here we
+focus on the most famous frequentist solution, and possibly the most
+misinterpreted: confidence sets.
+
+What makes a set estimator good? It should be small, and it should contain
+the true $\theta$. So a natural \hyperref[def:loss]{loss} rewards a small
+volume and penalises a miss, for example
+\[
+L(\theta,C_n)=h\big(\mathrm{vol}(C_n)\big)-\mathbb{I}(\theta\in C_n)
+\qquad\text{or}\qquad
+L(\theta,C_n)=h\big(\mathrm{vol}(C_n)\big)+\mathrm{dist}(\theta,C_n),
+\]
+with $h$ an increasing function. Although interesting, we will not pursue
+this risk analysis.
+
+\subsection{Confidence intervals}
+
+\begin{frameddefn}{Confidence interval}\label{def:confidence-interval}
+A \textbf{confidence interval} at level $1-\alpha$ is a random interval
+$C_n(\alpha)=\big[L(\mathcal{D}_n),U(\mathcal{D}_n)\big]$, computed from
+the data $\mathcal{D}_n=\{X_1,\ldots,X_n\}\overset{\text{iid}}{\sim}F_X$,
+such that
+\[
+P_{F_X}\big(\theta\in C_n(\alpha)\big)\geq1-\alpha
+\qquad\text{for every }\theta.
+\]
+The level $1-\alpha$ is the \textbf{coverage} of the interval.
+\end{frameddefn}
+
+In words, the random interval $C_n(\alpha)$ traps the fixed true $\theta$
+with probability at least $1-\alpha$, where the probability is over the
+data generating process $F_X$, and this must hold whatever the GT is: this
+is the frequentist requirement on our procedure. The most common choice is
+$\alpha=0.05$, a $95\%$ confidence interval, but the right $\alpha$ depends
+on the application. If $\theta$ is a vector, the interval becomes a
+confidence set, such as a ball or an ellipse. Building an exact confidence
+interval requires a detailed knowledge of $F_X$, so often we relax the
+requirement and ask for it only approximately, for large $n$: we will then
+distinguish the \textbf{nominal} coverage $1-\alpha$ from the
+\textbf{actual} one.
+
+\begin{headsup}
+A confidence interval is \emph{not} a probability statement about $\theta$:
+$\theta$ is fixed, not random (a Bayesian, instead, is allowed to put
+probabilities on $\theta$). It is a probability statement about the random
+procedure $C_n(\alpha)$ that we use to catch the fixed $\theta$. If we
+repeat the experiment over and over, the intervals we get contain the true
+$\theta$ at least $95\%$ of the times, for $\alpha=0.05$.
+\end{headsup}
+
+The figure shows what this means. We repeat $50$ times an experiment of
+$n=46$ tosses of a coin with $p=0.6$ (dashed), and each time we compute the
+$95\%$ interval that we build below:
+\begin{center}
+\includegraphics[width=.75\linewidth]{assets/ci-coverage.pdf}
+\end{center}
+The intervals move from one experiment to the next, while $p$ stays put.
+$47$ of them catch it; $3$ (in orange) miss it, close to the $5\%$ we
+allowed. Once we have computed one interval from our data, it either
+contains $p$ or it does not: the $95\%$ belongs to the procedure, not to a
+single interval.
+
+\subsection{Normal intervals: the asymptotic pivot}
+
+How do we build a confidence interval? Suppose that our estimator
+$\hat\theta_n$ is, at least for large $n$,
+\hyperref[def:asymptotic-normality]{asymptotically Normal}, with an
+estimated standard error $\widehat{\mathrm{se}}(\hat\theta_n)$:
+$\hat\theta_n\overset{\cdot}{\sim}N\big(\theta,\widehat{\mathrm{se}}^2\big)$.
+Standardising it, we get a random variable whose \emph{definition} depends
+on the unknown $\theta$, but whose \emph{distribution} does not:
+\[
+Z=\frac{\hat\theta_n-\theta}{\widehat{\mathrm{se}}(\hat\theta_n)}
+\overset{\cdot}{\sim}N(0,1).
+\]
+Such a quantity is called a \textbf{pivot}. With the
+\hyperref[sec:normal-quantiles]{Normal quantile} $z_{1-\alpha/2}$, which
+leaves probability $1-\alpha$ between $-z_{1-\alpha/2}$ and
+$z_{1-\alpha/2}$, we get $P\big(|Z|\leq z_{1-\alpha/2}\big)\approx1-\alpha$.
+Now we ``pivot'' on $\theta$, that is, we solve the event for $\theta$:
+\begin{align*}
+1-\alpha
+&\approx P\Big(\Big|\frac{\hat\theta_n-\theta}{\widehat{\mathrm{se}}}\Big|
+\leq z_{1-\alpha/2}\Big)
+&&\text{$Z\overset{\cdot}{\sim}N(0,1)$}\\
+&=P\big(-z_{1-\alpha/2}\,\widehat{\mathrm{se}}\leq\hat\theta_n-\theta
+\leq z_{1-\alpha/2}\,\widehat{\mathrm{se}}\big)
+&&\text{multiply by $\widehat{\mathrm{se}}>0$}\\
+&=P\big(\hat\theta_n-z_{1-\alpha/2}\,\widehat{\mathrm{se}}\leq\theta
+\leq\hat\theta_n+z_{1-\alpha/2}\,\widehat{\mathrm{se}}\big)
+&&\text{isolate $\theta$.}
+\end{align*}
+
+\begin{framedprop}{Normal confidence interval}\label{prop:normal-ci}
+If $\hat\theta_n\overset{\cdot}{\sim}N\big(\theta,\widehat{\mathrm{se}}^2\big)$,
+then
+\[
+C_n(\alpha)=\Big[\hat\theta_n-z_{1-\alpha/2}\,\widehat{\mathrm{se}}(\hat\theta_n),\ 
+\hat\theta_n+z_{1-\alpha/2}\,\widehat{\mathrm{se}}(\hat\theta_n)\Big]
+\]
+is an approximate $1-\alpha$ confidence interval for $\theta$.
+\end{framedprop}
+
+The interval is centred at the estimate, and its half-width is a number of
+standard errors: $1.96$ of them for $95\%$.
+
+\begin{framedexample}{Ever smoked weed?}\label{ex:ci-weed}
+In a survey, $n=46$ people answered the question ``Have you ever smoked
+weed?'', and a fraction $\hat p=0.56$ answered yes. Each answer is a
+$X_i\sim\mathrm{Ber}(p)$, and we want an interval for $p$.
+
+Since $p=\mathbb{E}(X)$, the natural estimator is the sample average,
+$\hat p_n=\bar X_n$. Being an average, we know everything about it, as for
+the coin of Example~\ref{ex:friend-coin}: it is unbiased, its variance
+$\frac{p(1-p)}{n}$ goes to zero, so it is consistent, and by the
+\hyperref[thm:studentized-clt]{studentized CLT}
+$\hat p_n\overset{\cdot}{\sim}N\big(p,\widehat{\mathrm{se}}^2\big)$ with
+$\widehat{\mathrm{se}}=\sqrt{\hat p_n(1-\hat p_n)/n}$. This gives two
+intervals.
+
+\textbf{Asymptotic interval.} By the
+\hyperref[prop:normal-ci]{Normal confidence interval},
+\[
+C_n(\alpha)=\Big[\hat p_n-z_{1-\alpha/2}\sqrt{\tfrac{\hat p_n(1-\hat p_n)}{n}},\ 
+\hat p_n+z_{1-\alpha/2}\sqrt{\tfrac{\hat p_n(1-\hat p_n)}{n}}\Big].
+\]
+
+\textbf{Finite-sample interval.} By
+\hyperref[thm:hoeffding]{Hoeffding's inequality} with $[a,b]=[0,1]$,
+$P\big(|\hat p_n-p|\geq t\big)\leq2e^{-2nt^2}$. We choose $t_\alpha$ so that
+the bound equals $\alpha$, $2e^{-2nt_\alpha^2}=\alpha$, that is
+$t_\alpha=\sqrt{\frac{1}{2n}\log\frac2\alpha}$. Then
+$P\big(|\hat p_n-p|\leq t_\alpha\big)\geq1-\alpha$, so
+\[
+C'_n(\alpha)=\big[\hat p_n-t_\alpha,\ \hat p_n+t_\alpha\big]
+\]
+is a confidence interval valid for every $n$, not only approximately.
+
+With our data, $\widehat{\mathrm{se}}=\sqrt{0.56\cdot0.44/46}\approx0.073$.
+At $95\%$, with $z_{0.975}\approx1.96$ and
+$t_{0.05}=\sqrt{\log(40)/92}\approx0.20$,
+\[
+C_{46}(0.05)\approx[0.42,\ 0.70],
+\qquad
+C'_{46}(0.05)\approx[0.36,\ 0.76].
+\]
+At $80\%$, with $z_{0.9}\approx1.28$ and $t_{0.20}=\sqrt{\log(10)/92}\approx0.16$,
+\[
+C_{46}(0.20)\approx[0.47,\ 0.65],
+\qquad
+C'_{46}(0.20)\approx[0.40,\ 0.72].
+\]
+The Normal interval is shorter, but its coverage is only approximately
+right, for large $n$; the Hoeffding interval is wider, but its coverage
+holds for every $n$. And a lower level gives a shorter interval: we buy
+precision with confidence.
+
+Is the true $p$ above one half? All four intervals contain $0.50$. For a
+fixed $n$ we can also ask the reverse question: what is the largest level
+$1-\alpha$ at which the interval no longer contains $p_0=0.50$? For the
+Normal interval, we need $z_{1-\alpha/2}\,\widehat{\mathrm{se}}<0.06$, that
+is $z_{1-\alpha/2}<0.82$, which gives $1-\alpha\approx0.59$: only a $59\%$
+interval excludes one half. The Hoeffding interval contains $0.50$ at every
+level. Questions of this kind are central in the design of clinical trials,
+where one wants to detect a difference between two treatments.
+\end{framedexample}
 
 \end{document}

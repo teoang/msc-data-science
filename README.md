@@ -231,13 +231,14 @@
 
 **26 November**
 
-- [ ] The moment generating function: properties, moments, sums of independent variables and the average of Normals.
-- [ ] Exact and asymptotic results for the average.
-- [ ] Estimating the CDF: the empirical distribution function, the pointwise problem, Glivenko–Cantelli and the DKW inequality.
+- [x] The moment generating function: properties, moments, sums of independent variables and the average of Normals.
+- [x] Exact and asymptotic results for the average.
+- [x] Estimating the CDF: the empirical distribution function, the pointwise problem, Glivenko–Cantelli and the DKW inequality.
 
 **27 November**
 
-- [ ] Set estimation: confidence intervals and asymptotic pivoting.
+- [x] Learning a density with the histogram: bias, variance, the Lipschitz assumption and the best bin width.
+- [x] Set estimation: confidence intervals, the asymptotic pivot, Normal and Hoeffding intervals for a Bernoulli.
 
 </details>
 
