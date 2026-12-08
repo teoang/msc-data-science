@@ -6611,13 +6611,6 @@ Two derivatives instead of two integrals.
 \end{framedexample}
 
 The MGFs of the most common distributions are collected in the table below.
-One of them we have not met yet: the \textbf{Poisson} distribution
-$\mathrm{Pois}(\mu)$, which counts how many events happen in a fixed window
-of time or space, with PMF
-\[
-p_X(k)=e^{-\mu}\,\frac{\mu^k}{k!},\qquad k=0,1,2,\ldots,
-\]
-and mean $\mu$.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
@@ -6676,8 +6669,8 @@ Its mean and variance we already know. By
 \hyperref[prop:linear-vector]{linearity},
 $\mathbb{E}(\bar X_n)=\frac1n\,n\,\mathbb{E}(X)=\mu$, and by the
 \hyperref[cor:var-independent]{variance of a sum of independent variables},
-$\mathrm{Var}(\bar X_n)=\frac{1}{n^2}\,n\,\mathrm{Var}(X)=\sigma^2/n$. But
-two numbers are not a whole distribution. The MGF gives us all of it:
+$\mathrm{Var}(\bar X_n)=\frac{1}{n^2}\,n\,\mathrm{Var}(X)=\sigma^2/n$. The MGF gives
+us the whole distribution:
 \begin{align*}
 \varphi_{\bar X_n}(t)
 &=\mathbb{E}\big(e^{t\bar X_n}\big)
